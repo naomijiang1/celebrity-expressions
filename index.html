@@ -82,6 +82,20 @@ main{padding:22px 0 60px}
 .player-msg{margin:8px 0 0;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;font-size:13px;background:var(--surface)}
 .player-msg[hidden]{display:none}
 
+.subs{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:92px}
+.subs[hidden],.sublist[hidden]{display:none}
+.subs .lab{font-size:11.5px;color:var(--muted)}
+.sub-orig{font-family:var(--display);font-size:16px;font-weight:500;margin:3px 0 0}
+.sub-orig:empty{display:none}
+.sub-zh{margin:3px 0 0;font-size:15px;font-weight:500}
+.sub-zh.idle{color:var(--muted);font-weight:400}
+.sub-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 7px;font-family:var(--display);font-weight:700;font-size:14px}
+.sublist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.sublist button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:4px 8px;font-size:13.5px;color:var(--muted)}
+.sublist button:hover{color:var(--ink)}
+.sublist button.cur{border-left-color:var(--accent);color:var(--ink)}
+.sublist .time{flex:0 0 auto;padding-top:2px}
 .tape{margin-top:12px}
 .tape-bar{position:relative;height:30px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer;overflow:hidden}
 .tape-bar .seg{position:absolute;top:0;bottom:0;background:var(--mark);opacity:.85;border-left:1px solid var(--mark-ink);border-right:1px solid var(--mark-ink)}
@@ -146,7 +160,7 @@ main{padding:22px 0 60px}
 .mine .item span{flex:1 1 160px;min-width:0}
 footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding:16px 0 30px}
 
-@media (min-width:961px){.cols>div:first-child{position:sticky;top:16px}}
+@media (min-width:961px) and (min-height:820px){.cols>div:first-child{position:sticky;top:16px}}
 @media (max-width:960px){
   .learn,.cols,.edit{grid-template-columns:minmax(0,1fr)}
   .lessons{flex-direction:row;overflow-x:auto;padding-bottom:6px}
@@ -184,6 +198,12 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         <div>
           <div class="player"><div id="mainPlayer"></div></div>
           <p class="player-msg" id="mainMsg" hidden></p>
+          <div class="subs" id="subs">
+            <div class="lab">导读字幕（中文大意）。原文字幕在播放器里，用右下角的 CC 开关。</div>
+            <p class="sub-orig" id="subOrig"></p>
+            <p class="sub-zh" id="subZh" lang="zh-CN"></p>
+            <div class="sub-chips" id="subChips"></div>
+          </div>
           <div class="tape">
             <div class="tape-bar" id="tapeBar" role="slider" tabindex="0" aria-label="片段进度" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><div class="head" id="tapeHead"></div></div>
             <div class="tape-ends"><span class="time" id="tapeStart"></span><span class="time" id="tapeLen"></span><span class="time" id="tapeEnd"></span></div>
@@ -194,6 +214,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
             <button class="btn" id="btnLoop" aria-pressed="false">循环播放</button>
             <button class="btn" id="btnSlow" aria-pressed="false">慢速 0.75×</button>
           </div>
+          <ol class="sublist" id="subList" lang="zh-CN"></ol>
           <p class="source" id="lhSource"></p>
           <p class="note" id="lhSample"></p>
         </div>
@@ -245,6 +266,8 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
       </div>
       <div class="field"><label for="edTitle">这一课的标题</label><input id="edTitle" placeholder="例如：怎么委婉地说不"></div>
       <div class="field"><label for="edContext">一句话背景</label><input id="edContext" placeholder="这段在聊什么"></div>
+      <div class="field"><label for="edSubs">字幕（可不填）。每行一句：开始秒-结束秒 | 原文 | 中文，原文和中文可以只填一个</label>
+        <textarea id="edSubs" rows="4" spellcheck="false" placeholder="12-18 | | 主持人问她最喜欢哪首歌&#10;18-25.5 | 自己有权使用的原文 | 对应的中文"></textarea></div>
     </div>
     <div class="panel">
       <h2>这段里要教的表达</h2>
@@ -274,6 +297,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 var SAMPLE = [
  {id:'ts-fallon-favourite', sample:true, lang:'en', level:'B2', videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
   title:'自己最偏爱的作品，往往不是主打', context:'Taylor 讲她最喜欢的歌通常成不了主打，还有这首歌是在什么心情下写出来的。', start:204, end:260,
+  subs:[{a:204,b:212,zh:'写这张专辑时，她心里早就有一首最偏爱的歌。'},{a:212,b:218,zh:'可她自己最喜欢的歌，通常成不了单曲，也不会拍 MV。'},{a:218,b:231,zh:'这一次不一样：歌迷自己把这首歌捧成了最爱，和她的选择撞到了一起。'},{a:231,b:249,zh:'写这首歌的时候她正经历一段低落期，当时在为巡演排练。'},{a:249,b:260,zh:'她带着坏心情到了排练现场，所有人都看得出来。'}],
   exprs:[
    {phrase:'line up with', zh:'和……一致、对得上', a:212, b:218,
     use:'说两样东西（想法、时间、数据、期望）是否吻合。否定的 don’t line up with 很常用，比 are different from 更口语。',
@@ -290,6 +314,7 @@ var SAMPLE = [
   ]},
  {id:'ts-fallon-shortfilm', sample:true, lang:'en', level:'B2', videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
   title:'夸人夸到位', context:'Taylor 介绍自己编剧并执导的短片，以及两位主演带给她的震撼。', start:436, end:464,
+  subs:[{a:436,b:444,zh:'她解释：自己根据这首歌的设定，写了并导演了一部短片。'},{a:444,b:457,zh:'她请了两位很出色的演员来主演，他们的表现让她彻底折服。'},{a:457,b:464,zh:'和这么有准备、这么投入的人合作很难得，两人之间的默契尤其惊人。'}],
   exprs:[
    {phrase:'based on the premise of', zh:'以……为前提或设定', a:436, b:444,
     use:'premise 是故事或论证的出发点。写报告、做展示时常说 based on the premise that 加句子。',
@@ -306,6 +331,7 @@ var SAMPLE = [
   ]},
  {id:'ew-letterman-chapter', sample:true, lang:'en', level:'B2', videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
   title:'一个阶段结束了，怎么说', context:'主持人问 Emma，演了十多年的角色告一段落，她怎么看这段经历。', start:31, end:66,
+  subs:[{a:31,b:38,zh:'主持人说这只是人生的一个章节，接下来会翻到下一章，问她回头看是什么感觉。'},{a:38,b:53,zh:'Emma 说那段经历各方面都很不寻常，是一辈子难得一次的体验。主持人接着问她有没有遗憾。'},{a:53,b:66,zh:'她说自己演这个角色的时间，几乎比做自己的时间还长。'}],
   exprs:[
    {phrase:'move on to', zh:'进入下一个阶段或话题', a:31, b:38,
     use:'主持人把人生阶段比作 chapter。开会换话题也用：Let’s move on to the next point。',
@@ -322,6 +348,7 @@ var SAMPLE = [
   ]},
  {id:'ew-letterman-audience', sample:true, lang:'en', level:'B2', videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
   title:'英国观众和美国观众有什么不同', context:'Emma 比较伦敦首映和纽约首映的观众反应。', start:162, end:210,
+  subs:[{a:162,b:170,zh:'主持人问：纽约首映和伦敦首映会有什么不同？'},{a:170,b:186,zh:'Emma 说观众不一样：伦敦观众比较内敛。主持人开了个玩笑，她赶紧说美国观众其实更热情。'},{a:186,b:201,zh:'她模仿两边的反应：英国观众客气地说一句不错，美国观众直接大喊太棒了。'},{a:201,b:210,zh:'她说虽然很爱英国，可拍电影的人想听到的正是后一种反应。'}],
   exprs:[
    {phrase:'tend to be', zh:'往往、通常比较……', a:170, b:178,
     use:'做概括时留有余地，比直接说 are 稳妥。学术写作和面试里都常用。',
@@ -338,6 +365,7 @@ var SAMPLE = [
   ]}
  ,{id:'cr-cafdm-interview', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
   title:'好演员就一定擅长采访吗', context:'主持人问 Camille：好演员是不是也得会接受采访？她拿一位自己很喜欢的美国女演员举例。口语很随意，有不少日常俚语。', start:357, end:384,
+  subs:[{a:357,b:364,zh:'主持人问：好演员是不是也必须擅长接受采访？'},{a:364,b:373,zh:'Camille 说完全不是。她举了一位很喜欢的女演员：每次采访都有点翻车，因为她说话毫无遮拦。'},{a:373,b:384,zh:'这些话常常反过来给她惹麻烦。其实那只是率真，她人并不坏。'}],
   exprs:[
    {phrase:'c’est une cata', zh:'简直是场灾难、糟透了', a:364, b:373,
     use:'cata 是 catastrophe 的口语缩略，朋友之间常用。加 un peu 可以把话说轻一点：c’est un peu une cata。正式场合说 c’est une catastrophe。',
@@ -358,6 +386,7 @@ var SAMPLE = [
   ]},
  {id:'cr-cafdm-metier', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
   title:'会不会劝在乎的人入这一行', context:'主持人问她会不会建议自己在乎的人去当演员。她先说不会，接着解释为什么其实没那么简单。', start:539, end:576,
+  subs:[{a:539,b:546,zh:'主持人问：你会建议自己在乎的人去当演员吗？她先答不会。'},{a:546,b:561,zh:'接着她说这问题不好答：原则上，人生最重要的是做自己喜欢的事，可真正有热情的人并不多。'},{a:561,b:569,zh:'所以如果这就是你的热情，再难也该去做，但它得是发自心底的渴望。'},{a:569,b:576,zh:'因为这一行在清闲的时候很难熬，得扛得住。'}],
   exprs:[
    {phrase:'dans l’absolu', zh:'原则上、抛开具体情况来说', a:546, b:553,
     use:'先给出一个理论上成立的看法，后面通常跟 mais 提出现实的保留。口头和书面都用，是 C1 常见的让步说法。',
@@ -378,6 +407,7 @@ var SAMPLE = [
   ]},
  {id:'cr-cafdm-transition', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
   title:'离开热门剧，转向作者电影', context:'Camille 解释她为什么离开那部让她出名的剧，以及在法国从商业片转到作者电影有多难。', start:2929, end:2987,
+  subs:[{a:2929,b:2946,zh:'Camille 说她现在的处境是：离开那部剧，去做自己真正热爱的项目。这意味着拍得更少，也意味着从很商业的片子转向作者电影。'},{a:2946,b:2968,zh:'这种转型在法国不容易。所以她敬佩的导演来找她时，不管角色大小她都去。主持人追问：为什么难？'},{a:2968,b:2979,zh:'她觉得法国人多少有点势利，能在两头之间跨过去的人很少。这正是她给自己定下的挑战，她一点也不后悔。'},{a:2979,b:2987,zh:'她强调自己很感激那部剧带来的一切，绝对没有贬低它的意思。'}],
   exprs:[
    {phrase:'peu importe', zh:'不管……、……无所谓', a:2946, b:2955,
     use:'后面直接跟名词：peu importe le rôle。也可以单独成句回答别人。',
@@ -398,6 +428,7 @@ var SAMPLE = [
   ]},
  {id:'cr-cafdm-ambition', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
   title:'有野心，但别被它压垮', context:'主持人请她给刚入行的年轻女性一条建议。片段里有一句粗口。', start:4009, end:4039,
+  subs:[{a:4009,b:4018,zh:'她说有野心是好事，但不能让它压垮自己，这也是她自己正在练习的功课。'},{a:4018,b:4031,zh:'她对别人、对自己都要求很高，有时会冒出很刻薄的自我否定。她说这很正常，却没有用，并不能推着人往前走。'},{a:4031,b:4039,zh:'所以她的建议是：认真做事，但别太把自己当回事。'}],
   exprs:[
    {phrase:'écrasant', zh:'压得人喘不过气的', a:4009, b:4018,
     use:'来自 écraser（压碎）。可以形容压力、责任、工作量，也可以形容优势：une victoire écrasante（压倒性胜利）。',
@@ -443,41 +474,54 @@ var ERR={2:'这个视频编号不对，检查一下链接。',5:'浏览器播放
 })();
 
 function Deck(mountId,msgId,onTick){
-  this.mountId=mountId;this.msgId=msgId;this.onTick=onTick;
-  this.player=null;this.ready=false;this.pending=null;this.range=null;this.loop=false;this.rate=1;
+  this.mountId=mountId;this.msgId=msgId;this.onTick=onTick;this.box=$(mountId).parentNode;
+  this.player=null;this.ready=false;this.want=null;this.videoId='';this.lang='';
+  this.range=null;this.bounds=null;this.loop=false;this.rate=1;this.grace=0;
   var self=this;
   setInterval(function(){
     if(!self.ready) return;
     var t=self.time();
-    if(self.range && self.playing() && t>=self.range.b){
-      if(self.loop) self.player.seekTo(self.range.a,true);
-      else {self.player.pauseVideo();self.range=null}
+    if(self.playing() && Date.now()>self.grace){
+      // 没有指定句子时，以整个片段为界：到片段结尾一定停
+      var from=self.range?self.range.a:(self.bounds?self.bounds.start:null), to=self.range?self.range.b:(self.bounds?self.bounds.end:null);
+      if(to!=null && t>=to){
+        if(self.loop){self.seek(from)}
+        else {self.player.pauseVideo();self.range=null}
+      }
     }
     if(self.onTick) self.onTick(t);
   },120);
 }
-Deck.prototype.load=function(videoId,start){
-  var self=this;this.range=null;
-  if(this.player&&this.ready){this.player.cueVideoById({videoId:videoId,startSeconds:start});return}
-  if(this.player){this.pending={videoId:videoId,start:start};return}
-  this.pending={videoId:videoId,start:start};
+Deck.prototype.seek=function(t){this.grace=Date.now()+900;this.player.seekTo(t,true)};
+Deck.prototype.load=function(videoId,start,lang,bounds){
+  var self=this;lang=lang||'en';this.range=null;this.bounds=bounds||null;
+  if(this.player&&this.ready&&this.videoId===videoId&&this.lang===lang){this.player.cueVideoById({videoId:videoId,startSeconds:start});return}
+  this.videoId=videoId;this.lang=lang;this.want={videoId:videoId,start:start,lang:lang};
   whenYT(function(){
-    if(self.player) return;
-    var p=self.pending;
-    self.player=new YT.Player(self.mountId,{videoId:p.videoId,width:'100%',height:'100%',
-      playerVars:{start:Math.floor(p.start),playsinline:1,rel:0,origin:location.origin},
+    var w=self.want;if(!w) return;self.want=null;
+    if(self.player){try{self.player.destroy()}catch(e){}}
+    self.player=null;self.ready=false;
+    self.box.textContent='';var d=document.createElement('div');d.id=self.mountId;self.box.appendChild(d);
+    var p=new YT.Player(self.mountId,{videoId:w.videoId,width:'100%',height:'100%',
+      // cc_load_policy 打开 YouTube 自带的原文字幕，语言跟课程走
+      playerVars:{start:Math.floor(w.start),playsinline:1,rel:0,origin:location.origin,cc_load_policy:1,cc_lang_pref:w.lang,hl:w.lang},
       events:{
-        onReady:function(){self.ready=true;var q=self.pending;self.pending=null;
-          if(q&&(q.videoId!==p.videoId||q.start!==p.start)) self.player.cueVideoById({videoId:q.videoId,startSeconds:q.start})},
+        onReady:function(){if(self.player===p)self.ready=true},
+        onStateChange:function(e){
+          // 直接点播放器上的播放键：如果位置在片段之外或已到结尾，回到片段开头
+          if(e.data!==1||self.player!==p||self.range||!self.bounds||Date.now()<self.grace) return;
+          var t=self.time();if(t>=self.bounds.end-0.3||t<self.bounds.start-1) self.seek(self.bounds.start);
+        },
         onError:function(e){showMsg(self.msgId,ERR[e.data]||'视频播放出错。')}
       }});
+    self.player=p;
   });
 };
 Deck.prototype.time=function(){try{return this.ready?this.player.getCurrentTime():0}catch(e){return 0}};
 Deck.prototype.playing=function(){try{return this.ready&&this.player.getPlayerState()===1}catch(e){return false}};
 Deck.prototype.play=function(a,b){
   if(!this.ready) return false;
-  this.range={a:a,b:b};this.player.seekTo(a,true);
+  this.range={a:a,b:b};this.seek(a);
   try{this.player.setPlaybackRate(this.rate)}catch(e){}
   this.player.playVideo();return true;
 };
@@ -491,9 +535,30 @@ var deck=new Deck('mainPlayer','mainMsg',function(t){
   var len=cur.end-cur.start, x=Math.min(1,Math.max(0,(t-cur.start)/len));
   $('tapeHead').style.left='calc('+(x*100)+'% - 1px)';
   $('tapeBar').setAttribute('aria-valuenow',Math.round(x*len));
-  var cards=$('cards').children;
-  for(var i=0;i<cards.length;i++){var e=cur.exprs[i];cards[i].classList.toggle('active',deck.playing()&&t>=e.a&&t<=e.b)}
+  var cards=$('cards').children,on=[];
+  for(var i=0;i<cards.length;i++){var e=cur.exprs[i],act=deck.playing()&&t>=e.a&&t<=e.b;cards[i].classList.toggle('active',act);if(act)on.push(e.phrase)}
+  paintSubs(t,on);
 });
+var subIdx=-2,chipKey='';
+function paintSubs(t,on){
+  var subs=cur.subs||[],idx=-1;
+  for(var i=0;i<subs.length;i++){if(t>=subs[i].a&&t<subs[i].b){idx=i;break}}
+  if(idx!==subIdx){subIdx=idx;
+    var s=subs[idx];$('subOrig').textContent=s&&s.orig?s.orig:'';
+    $('subZh').textContent=s?(s.zh||''):'按播放，这里会跟着显示每一句的大意。';$('subZh').classList.toggle('idle',!s);
+    Array.prototype.forEach.call($('subList').children,function(li,k){li.firstChild.classList.toggle('cur',k===idx)});
+  }
+  var key=on.join('|');
+  if(key!==chipKey){chipKey=key;var box=$('subChips');box.textContent='';on.forEach(function(p){box.appendChild(el('span','chip',p))})}
+}
+function renderSubs(){
+  var subs=cur.subs||[],has=subs.length>0;$('subs').hidden=!has;$('subList').hidden=!has;
+  $('subOrig').lang=langOf(cur);$('subChips').lang=langOf(cur);
+  var list=$('subList');list.textContent='';subIdx=-2;chipKey='~';
+  subs.forEach(function(s){var li=el('li'),b=el('button');b.type='button';b.appendChild(el('span','time',fmt(s.a)));
+    b.appendChild(el('span',null,(s.orig?s.orig+(s.zh?' ／ ':''):'')+(s.zh||'')));b.onclick=function(){playOrHint(s.a,s.b)};li.appendChild(b);list.appendChild(li)});
+  paintSubs(-1,[]);
+}
 function playOrHint(a,b){if(!deck.play(a,b)&&$('mainMsg').hidden) showMsg('mainMsg','播放器还没准备好，稍等一两秒再点。')}
 
 var LANGS={en:'English',fr:'Français'}, langFilter='all';
@@ -544,8 +609,8 @@ function openLesson(id,thenPlay){
     s.title=g.p.join(' / ');s.appendChild(el('b',null,g.n.join('·')));bar.insertBefore(s,$('tapeHead'));
   });
   $('tapeHead').style.left='0';
-  renderCards();renderQuiz();renderDone();renderList();
-  deck.load(l.videoId,l.start);
+  renderSubs();renderCards();renderQuiz();renderDone();renderList();
+  deck.load(l.videoId,l.start,langOf(l),{start:l.start,end:l.end});
   if(thenPlay){var tries=0,iv=setInterval(function(){if(deck.play(thenPlay.a,thenPlay.b)||++tries>40)clearInterval(iv)},250)}
 }
 function renderCards(){
@@ -645,18 +710,26 @@ function addExprRow(d){
   $('edExprs').appendChild(row);
 }
 function resetEditor(){editingId=null;edVideoId='';$('edHeading').textContent='新建一课';
-  ['edUrl','edSpeaker','edShow','edTitle','edContext','edLevel'].forEach(function(i){$(i).value=''});$('edStart').value=0;$('edEnd').value=0;
+  ['edUrl','edSpeaker','edShow','edTitle','edContext','edLevel','edSubs'].forEach(function(i){$(i).value=''});$('edStart').value=0;$('edEnd').value=0;
   $('edExprs').textContent='';addExprRow();paintDur();edError('')}
 function loadIntoEditor(l){editingId=l.id;edVideoId=l.videoId;$('edHeading').textContent='修改课程';
-  $('edUrl').value='https://www.youtube.com/watch?v='+l.videoId;$('edSpeaker').value=l.speaker;$('edShow').value=l.show;$('edTitle').value=l.title;$('edContext').value=l.context||'';$('edLang').value=langOf(l);$('edLevel').value=l.level||'';
-  $('edStart').value=l.start;$('edEnd').value=l.end;$('edExprs').textContent='';l.exprs.forEach(addExprRow);paintDur();edError('');edDeck.load(l.videoId,l.start)}
-$('edLoad').onclick=function(){var id=parseVideoId($('edUrl').value);if(!id){edError('认不出这个链接，请粘贴完整的 YouTube 视频链接。');return}edError('');edVideoId=id;if(location.protocol!=='file:')showMsg('editMsg','');edDeck.load(id,num('edStart'))};
+  $('edUrl').value='https://www.youtube.com/watch?v='+l.videoId;$('edSpeaker').value=l.speaker;$('edShow').value=l.show;$('edTitle').value=l.title;$('edContext').value=l.context||'';$('edLang').value=langOf(l);$('edLevel').value=l.level||'';$('edSubs').value=(l.subs||[]).map(function(x){return x.a+'-'+x.b+' | '+(x.orig||'')+' | '+(x.zh||'')}).join('\n');
+  $('edStart').value=l.start;$('edEnd').value=l.end;$('edExprs').textContent='';l.exprs.forEach(addExprRow);paintDur();edError('');edDeck.load(l.videoId,l.start,langOf(l))}
+$('edLoad').onclick=function(){var id=parseVideoId($('edUrl').value);if(!id){edError('认不出这个链接，请粘贴完整的 YouTube 视频链接。');return}edError('');edVideoId=id;if(location.protocol!=='file:')showMsg('editMsg','');edDeck.load(id,num('edStart'),$('edLang').value)};
 $('edSetStart').onclick=function(){$('edStart').value=Math.round(edDeck.time()*10)/10;paintDur()};
 $('edSetEnd').onclick=function(){$('edEnd').value=Math.round(edDeck.time()*10)/10;paintDur()};
 $('edStart').oninput=$('edEnd').oninput=paintDur;
 $('edTry').onclick=function(){if(num('edEnd')>num('edStart'))edDeck.play(num('edStart'),num('edEnd'))};
 $('edAddExpr').onclick=function(){addExprRow()};
 $('edReset').onclick=resetEditor;
+function parseSubs(text,s,e){
+  return (text||'').split('\n').map(function(line){
+    var p=line.split('|'),m=(p[0]||'').match(/([\d.]+)\s*[-–~]\s*([\d.]+)/);if(!m) return null;
+    var a=Math.min(Math.max(parseFloat(m[1]),s),e),b=Math.min(Math.max(parseFloat(m[2]),a),e);
+    var orig=(p.length>2?p[1]:'').trim(),zh=(p.length>2?p.slice(2).join('|'):(p[1]||'')).trim();
+    return (b>a&&(orig||zh))?{a:a,b:b,orig:orig,zh:zh}:null;
+  }).filter(Boolean).sort(function(x,y){return x.a-y.a});
+}
 function validLesson(l){
   if(!l.videoId) return '先载入一个 YouTube 视频。';
   if(!(l.end>l.start)) return '片段的结束时间要晚于开始时间。';
@@ -673,7 +746,7 @@ $('edSave').onclick=function(){
     a=Math.min(Math.max(a,s),e);b=Math.min(Math.max(b,a),e);
     return {phrase:g('phrase'),zh:g('zh'),use:g('use'),ex:g('ex')?[[g('ex'),g('exzh')]]:[],a:a,b:b};
   }).filter(function(x){return x.phrase&&x.zh});
-  var l={id:editingId||('c'+Date.now()),videoId:edVideoId||parseVideoId($('edUrl').value),speaker:$('edSpeaker').value.trim(),show:$('edShow').value.trim()||'YouTube',title:$('edTitle').value.trim(),context:$('edContext').value.trim(),lang:$('edLang').value,level:$('edLevel').value.trim(),start:s,end:e,exprs:exprs};
+  var l={id:editingId||('c'+Date.now()),videoId:edVideoId||parseVideoId($('edUrl').value),speaker:$('edSpeaker').value.trim(),show:$('edShow').value.trim()||'YouTube',title:$('edTitle').value.trim(),context:$('edContext').value.trim(),lang:$('edLang').value,level:$('edLevel').value.trim(),start:s,end:e,subs:parseSubs($('edSubs').value,s,e),exprs:exprs};
   var err=validLesson(l);if(err){edError(err);return}
   custom=custom.filter(function(x){return x.id!==l.id});custom.push(l);store.set('gmr.custom',custom);
   edDeck.pause();resetEditor();renderMine();switchView('learn');openLesson(l.id);
@@ -698,7 +771,7 @@ $('edImport').onclick=function(){
   if(!Array.isArray(arr)){$('edIoNote').textContent='课程数据应该是一个列表。';return}
   var ok=0,skip=0;arr.forEach(function(l){
     if(!l||typeof l!=='object'||!Array.isArray(l.exprs)||!/^[A-Za-z0-9_-]{11}$/.test(l.videoId||'')){skip++;return}
-    l.start=+l.start;l.end=+l.end;l.exprs=l.exprs.filter(function(x){return x&&x.phrase&&x.zh});l.id=String(l.id||('c'+Date.now()+ok));l.sample=false;l.lang=langOf(l);
+    l.start=+l.start;l.end=+l.end;l.exprs=l.exprs.filter(function(x){return x&&x.phrase&&x.zh});l.id=String(l.id||('c'+Date.now()+ok));l.sample=false;l.lang=langOf(l);l.subs=Array.isArray(l.subs)?l.subs.filter(function(x){return x&&x.b>x.a&&(x.zh||x.orig)}):[];
     if(validLesson(l)){skip++;return}
     custom=custom.filter(function(x){return x.id!==l.id});custom.push(l);ok++});
   store.set('gmr.custom',custom);renderMine();renderList();renderDone();
