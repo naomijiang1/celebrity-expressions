@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跟名人学表达</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a one-minute "tape" sits under the player; yellow marks on the tape are the expressions, and the cards beside it explain them. */
+:root{
+  --bg:#F3F4EF; --surface:#FFFFFF; --ink:#16203A; --muted:#5C6680; --line:#D9DCD3;
+  --accent:#D7263D; --mark:#FFD84D; --mark-ink:#16203A; --ok:#1E8E5A; --bad:#B4232F;
+  --display:"Bricolage Grotesque","Noto Sans SC",system-ui,sans-serif;
+  --body:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1528; --surface:#182039; --ink:#EEF0F6; --muted:#9AA3BD; --line:#2B3555;
+  --accent:#FF5A6E; --ok:#4CC38A; --bad:#FF7A85; color-scheme:dark;
+}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* header */
+.top{border-bottom:1px solid var(--line);background:var(--surface)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.01em}
+.brand h1 i{font-style:normal;background:var(--mark);color:var(--mark-ink);padding:0 6px;border-radius:3px}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{border:1px solid transparent;background:none;padding:7px 14px;border-radius:999px;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tabs button:not([aria-selected="true"]):hover{border-color:var(--line)}
+.tabs .count{font-family:var(--mono);font-size:12px;margin-left:4px;opacity:.75}
+
+main{padding:22px 0 60px}
+.view[hidden]{display:none}
+
+/* shared bits */
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 13px;border-radius:8px;font-weight:500;line-height:1.3}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.time{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted);line-height:1.7}
+.tag.done{border-color:var(--ok);color:var(--ok)}
+.note{color:var(--muted);font-size:13px}
+.en{font-family:var(--display)}
+
+/* learn view */
+.learn{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start}
+.lessons{display:flex;flex-direction:column;gap:8px}
+.lessons h2{font-size:13px;margin:0 0 2px;color:var(--muted);font-weight:500}
+.lesson{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px}
+.lesson:hover{border-color:var(--ink);border-left-color:var(--ink)}
+.lesson[aria-current="true"]{border-color:var(--ink);border-left-color:var(--accent)}
+.lesson .who{font-family:var(--display);font-weight:700;font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lesson .what{display:block;margin:2px 0 4px}
+.lesson .meta{display:block;color:var(--muted);font-size:12px}
+
+.stage{min-width:0;display:flex;flex-direction:column;gap:16px}
+.lesson-head h2{margin:0;font-size:21px;line-height:1.35;text-wrap:balance}
+.lesson-head p{margin:4px 0 0;color:var(--muted);max-width:62ch}
+.lesson-head .who{font-family:var(--display);font-weight:700;color:var(--accent);font-size:14px;letter-spacing:.02em}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;min-height:200px}
+.player>div,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player-msg{margin:8px 0 0;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;font-size:13px;background:var(--surface)}
+.player-msg[hidden]{display:none}
+
+.tape{margin-top:12px}
+.tape-bar{position:relative;height:30px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer;overflow:hidden}
+.tape-bar .seg{position:absolute;top:0;bottom:0;background:var(--mark);opacity:.85;border-left:1px solid var(--mark-ink);border-right:1px solid var(--mark-ink)}
+.tape-bar .seg b{position:absolute;left:4px;top:5px;font-family:var(--mono);font-size:11px;color:var(--mark-ink);line-height:1.6}
+.tape-bar .head{position:absolute;top:0;bottom:0;width:3px;background:var(--accent);left:0;pointer-events:none}
+.tape-ends{display:flex;justify-content:space-between;color:var(--muted);margin-top:4px}
+.transport{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.source{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card.active{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--mark)}
+.card-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.card h3{margin:0;font-family:var(--display);font-size:23px;font-weight:700;line-height:1.2;background:linear-gradient(transparent 62%,var(--mark) 62%);padding:0 2px}
+@media (prefers-color-scheme:dark){.card h3{background:linear-gradient(transparent 82%,var(--mark) 82%)}}
+.card .zh{font-weight:700}
+.card .use{margin:0;color:var(--muted);font-size:13.5px}
+.card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.card li{border-left:2px solid var(--line);padding-left:10px}
+.card li .en{display:block;font-size:15.5px;font-weight:500}
+.card li .cn{display:block;color:var(--muted);font-size:13px}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.quiz h3{margin:0 0 2px;font-size:16px}
+.q{padding:12px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q p{margin:0 0 8px;font-family:var(--display);font-size:16px;font-weight:500}
+.q .blank{display:inline-block;min-width:70px;border-bottom:2px solid var(--ink);text-align:center}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px}
+.q .fb{margin:8px 0 0;font-size:13px;font-weight:500}
+.q .fb.ok{color:var(--ok)} .q .fb.bad{color:var(--bad)}
+.q .opts .btn.right{border-color:var(--ok);color:var(--ok)}
+.q .opts .btn.wrong{border-color:var(--bad);color:var(--bad)}
+.finish{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* review */
+.review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.flip{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.flip h3{margin:0;font-family:var(--display);font-size:22px}
+.flip .from{font-size:12px;color:var(--muted)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:28px;max-width:60ch}
+
+/* editor */
+.edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2,.panel h3{margin:0;font-size:16px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:13px;font-weight:500}
+.field input,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row .field{flex:1 1 120px}
+.row .field.narrow{flex:0 1 96px}
+.dur{font-family:var(--mono);font-size:13px;padding:6px 10px;border-radius:6px;border:1px solid var(--ok);color:var(--ok)}
+.dur.over{border-color:var(--bad);color:var(--bad)}
+.exrow{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.rules{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
+.err{color:var(--bad);font-weight:500;font-size:13px;margin:0}
+.mine{display:flex;flex-direction:column;gap:8px}
+.mine .item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+.mine .item span{flex:1 1 160px;min-width:0}
+footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding:16px 0 30px}
+
+@media (min-width:961px){.cols>div:first-child{position:sticky;top:16px}}
+@media (max-width:960px){
+  .learn,.cols,.edit{grid-template-columns:minmax(0,1fr)}
+  .lessons{flex-direction:row;overflow-x:auto;padding-bottom:6px}
+  .lessons h2{display:none}
+  .lesson{flex:0 0 230px}
+  .tabs{margin-left:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>跟名人学<i>表达</i></h1>
+      <p>每课一段不超过 1 分钟的真实采访，学 2–3 个地道说法</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="页面">
+      <button role="tab" id="tab-learn" data-view="learn" aria-selected="true">课程</button>
+      <button role="tab" id="tab-review" data-view="review" aria-selected="false">复习<span class="count" id="reviewCount">0</span></button>
+      <button role="tab" id="tab-edit" data-view="edit" aria-selected="false">添加课程</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 课程 -->
+  <section class="view learn" id="view-learn">
+    <aside class="lessons" id="lessonList" aria-label="课程列表"></aside>
+    <div class="stage">
+      <div class="lesson-head">
+        <div class="who" id="lhWho"></div>
+        <h2 id="lhTitle"></h2>
+        <p id="lhContext"></p>
+      </div>
+      <div class="cols">
+        <div>
+          <div class="player"><div id="mainPlayer"></div></div>
+          <p class="player-msg" id="mainMsg" hidden></p>
+          <div class="tape">
+            <div class="tape-bar" id="tapeBar" role="slider" tabindex="0" aria-label="片段进度" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><div class="head" id="tapeHead"></div></div>
+            <div class="tape-ends"><span class="time" id="tapeStart"></span><span class="time" id="tapeLen"></span><span class="time" id="tapeEnd"></span></div>
+          </div>
+          <div class="transport">
+            <button class="btn primary" id="btnPlayClip">播放整段</button>
+            <button class="btn" id="btnPause">暂停</button>
+            <button class="btn" id="btnLoop" aria-pressed="false">循环播放</button>
+            <button class="btn" id="btnSlow" aria-pressed="false">慢速 0.75×</button>
+          </div>
+          <p class="source" id="lhSource"></p>
+          <p class="note" id="lhSample"></p>
+        </div>
+        <div class="cards" id="cards"></div>
+      </div>
+      <div class="quiz" id="quiz"></div>
+      <div class="finish">
+        <button class="btn" id="btnDone"></button>
+        <span class="note" id="doneNote"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 复习 -->
+  <section class="view" id="view-review" hidden>
+    <div id="reviewBody"></div>
+  </section>
+
+  <!-- 添加课程 -->
+  <section class="view edit" id="view-edit" hidden>
+    <div class="panel">
+      <h2 id="edHeading">新建一课</h2>
+      <ul class="rules">
+        <li>只用节目或本人官方频道上传的视频，搬运号的视频随时会被删。</li>
+        <li>片段最长 60 秒。</li>
+        <li>讲解和例句自己写，不要把整段原话贴进来。</li>
+      </ul>
+      <div class="row">
+        <div class="field"><label for="edUrl">YouTube 链接</label><input id="edUrl" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></div>
+        <button class="btn" id="edLoad">载入视频</button>
+      </div>
+      <div class="player"><div id="editPlayer"></div></div>
+      <p class="player-msg" id="editMsg" hidden></p>
+      <div class="row">
+        <div class="field narrow"><label for="edStart">开始（秒）</label><input id="edStart" type="number" min="0" step="0.5" value="0"></div>
+        <button class="btn small" id="edSetStart">取当前位置</button>
+        <div class="field narrow"><label for="edEnd">结束（秒）</label><input id="edEnd" type="number" min="0" step="0.5" value="0"></div>
+        <button class="btn small" id="edSetEnd">取当前位置</button>
+        <span class="dur" id="edDur">0 秒</span>
+        <button class="btn small" id="edTry">试播片段</button>
+      </div>
+      <div class="row">
+        <div class="field"><label for="edSpeaker">人物</label><input id="edSpeaker" placeholder="Taylor Swift"></div>
+        <div class="field"><label for="edShow">节目或频道</label><input id="edShow" placeholder="The Tonight Show"></div>
+      </div>
+      <div class="field"><label for="edTitle">这一课的标题</label><input id="edTitle" placeholder="例如：怎么委婉地说不"></div>
+      <div class="field"><label for="edContext">一句话背景</label><input id="edContext" placeholder="这段在聊什么"></div>
+    </div>
+    <div class="panel">
+      <h2>这段里要教的表达</h2>
+      <div id="edExprs" style="display:flex;flex-direction:column;gap:12px"></div>
+      <button class="btn" id="edAddExpr">再加一个表达</button>
+      <p class="err" id="edErr" hidden></p>
+      <div class="row">
+        <button class="btn primary" id="edSave">保存这一课</button>
+        <button class="btn" id="edReset">清空表单</button>
+      </div>
+      <h3>我添加的课程</h3>
+      <div class="mine" id="mineList"></div>
+      <div class="row">
+        <button class="btn small" id="edExport">复制全部课程数据</button>
+        <button class="btn small" id="edImport">从下方文本导入</button>
+      </div>
+      <div class="field"><label for="edJson">课程数据（JSON，用来备份或搬到别的浏览器）</label><textarea id="edJson" rows="4" spellcheck="false"></textarea></div>
+      <p class="note" id="edIoNote">添加的课程保存在这个浏览器里。换电脑或清除浏览器数据前，先复制一份备份。</p>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">视频通过 YouTube 官方播放器嵌入，内容版权归原频道所有。本页的讲解和例句为原创。</div></footer>
+
+<script>
+/* ---------- 示例课程：视频编号和时间点取自 YouTube 官方频道的字幕 ---------- */
+var SAMPLE = [
+ {id:'ts-fallon-favourite', sample:true, videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
+  title:'自己最偏爱的作品，往往不是主打', context:'Taylor 讲她最喜欢的歌通常成不了主打，还有这首歌是在什么心情下写出来的。', start:204, end:260,
+  exprs:[
+   {phrase:'line up with', zh:'和……一致、对得上', a:212, b:218,
+    use:'说两样东西（想法、时间、数据、期望）是否吻合。否定的 don’t line up with 很常用，比 are different from 更口语。',
+    ex:[['My skills line up with what the role needs.','我的能力和这个岗位的要求对得上。'],['The dates don’t line up with my exam schedule.','这些日期和我的考试安排对不上。']],
+    cloze:['Her story doesn’t ___ the facts.','line up with']},
+   {phrase:'end up + doing', zh:'结果成了……、最后……', a:212, b:218,
+    use:'强调事先没这么打算，最后却变成这样。后面接 -ing、形容词或地点。',
+    ex:[['I applied for marketing but ended up working in sales.','我申请的是市场，结果做了销售。'],['We ended up staying in London for five years.','我们最后在伦敦待了五年。']],
+    cloze:['We missed the last train and ___ walking home.','ended up']},
+   {phrase:'go through a … time', zh:'经历一段……的日子', a:231, b:241,
+    use:'说自己正处在难熬的阶段，比直接说 I’m sad 含蓄。中间可以换成 hard、rough、tough。',
+    ex:[['She was going through a rough time after the layoff.','被裁之后她那段时间过得很难。'],['Everyone goes through a tough time in their first term abroad.','出国第一学期谁都会有一段难熬的日子。']],
+    cloze:['He’s ___ a hard time at work right now.','going through']}
+  ]},
+ {id:'ts-fallon-shortfilm', sample:true, videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
+  title:'夸人夸到位', context:'Taylor 介绍自己编剧并执导的短片，以及两位主演带给她的震撼。', start:436, end:464,
+  exprs:[
+   {phrase:'based on the premise of', zh:'以……为前提或设定', a:436, b:444,
+    use:'premise 是故事或论证的出发点。写报告、做展示时常说 based on the premise that 加句子。',
+    ex:[['The plan is based on the premise that demand will keep growing.','这个计划的前提是需求会持续增长。'],['It’s a comedy based on the premise of two strangers swapping jobs.','这是一部以两个陌生人互换工作为设定的喜剧。']],
+    cloze:['The whole argument is ___ that prices will fall.','based on the premise']},
+   {phrase:'blow someone away', zh:'让人大为震撼、惊艳', a:448, b:457,
+    use:'口语里很强的夸奖。常用被动：I was blown away by …。',
+    ex:[['Her presentation blew the panel away.','她的展示让评审们大为惊艳。'],['I was blown away by how helpful everyone was.','大家这么乐于帮忙，让我特别意外。']],
+    cloze:['I was ___ by the quality of her portfolio.','blown away']},
+   {phrase:'on another planet', zh:'完全是另一个水平', a:457, b:464,
+    use:'这里是夸奖，指好到不在同一个层次。同一个说法也可以指人心不在焉或想法离谱，要看语境。',
+    ex:[['The teamwork in that group is on another planet.','那个小组的配合完全是另一个水平。'],['He was on another planet during the meeting.','开会的时候他完全心不在焉。']],
+    cloze:['Their customer service is ___ compared with the rest.','on another planet']}
+  ]},
+ {id:'ew-letterman-chapter', sample:true, videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
+  title:'一个阶段结束了，怎么说', context:'主持人问 Emma，演了十多年的角色告一段落，她怎么看这段经历。', start:31, end:66,
+  exprs:[
+   {phrase:'move on to', zh:'进入下一个阶段或话题', a:31, b:38,
+    use:'主持人把人生阶段比作 chapter。开会换话题也用：Let’s move on to the next point。',
+    ex:[['After graduation I moved on to a full-time role.','毕业后我转入了一份全职工作。'],['Shall we move on to the next question?','我们进入下一个问题好吗？']],
+    cloze:['Let’s ___ the second item on the agenda.','move on to']},
+   {phrase:'look back on', zh:'回顾、回头看', a:31, b:40,
+    use:'回想过去的一段时间。面试里讲经历很好用：When I look back on that project …。',
+    ex:[['When I look back on my first year here, I’m proud of how far I’ve come.','回头看我在这里的第一年，我为自己的进步骄傲。'],['One day we’ll look back on this and laugh.','总有一天我们回想起这件事会笑出来。']],
+    cloze:['When I ___ my time at university, I wish I’d joined more societies.','look back on']},
+   {phrase:'once in a lifetime', zh:'一生难得一次的', a:46, b:53,
+    use:'放在名词前通常加连字符：a once-in-a-lifetime opportunity。',
+    ex:[['Studying abroad was a once-in-a-lifetime experience.','留学是一生难得一次的经历。'],['It’s a once-in-a-lifetime chance, so I said yes.','这是千载难逢的机会，所以我答应了。']],
+    cloze:['Working on the Olympics was a ___ opportunity.','once-in-a-lifetime']}
+  ]},
+ {id:'ew-letterman-audience', sample:true, videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
+  title:'英国观众和美国观众有什么不同', context:'Emma 比较伦敦首映和纽约首映的观众反应。', start:162, end:210,
+  exprs:[
+   {phrase:'tend to be', zh:'往往、通常比较……', a:170, b:178,
+    use:'做概括时留有余地，比直接说 are 稳妥。学术写作和面试里都常用。',
+    ex:[['Interviews here tend to be quite informal.','这边的面试通常比较随意。'],['I tend to be quiet in big meetings.','人多的会上我一般比较安静。']],
+    cloze:['First-round interviews ___ shorter.','tend to be']},
+   {phrase:'reserved', zh:'内敛、感情不外露', a:170, b:178,
+    use:'形容人或一群人不轻易表露情绪，是中性偏礼貌的说法，不等于 shy（害羞）。',
+    ex:[['My manager is reserved but very supportive.','我的经理比较内敛，但很支持人。'],['People seemed reserved at first, then warmed up.','大家一开始比较拘谨，后来就热络了。']],
+    cloze:['He’s quite ___, so don’t expect a big reaction.','reserved']},
+   {phrase:'as much as I love …', zh:'虽然我很喜欢……（但是）', a:201, b:210,
+    use:'先肯定再转折，后半句才是重点。拒绝别人时用它，听起来更客气。',
+    ex:[['As much as I love London, the rent is painful.','虽然我很爱伦敦，房租实在太贵。'],['As much as I’d like to join, I have a deadline tomorrow.','我很想参加，可是明天有个截止日期。']],
+    cloze:['___ I love my team, I need a new challenge.','As much as']}
+  ]}
+];
+
+/* ---------- 存储 ---------- */
+var store = {
+  get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+var custom = store.get('gmr.custom',[]);
+var prog = store.get('gmr.progress',{done:{},star:{}});
+if(!prog.done) prog.done={}; if(!prog.star) prog.star={};
+function allLessons(){return SAMPLE.concat(custom)}
+function $(id){return document.getElementById(id)}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+function starKey(l,i){return l.id+'#'+i}
+var MAX_CLIP = 60;
+
+/* ---------- YouTube 播放器 ---------- */
+var ytReady=false, ytWait=[];
+window.onYouTubeIframeAPIReady=function(){ytReady=true;ytWait.splice(0).forEach(function(f){f()})};
+function whenYT(f){ytReady?f():ytWait.push(f)}
+function showMsg(id,text){var m=$(id);m.textContent=text;m.hidden=!text}
+var ERR={2:'这个视频编号不对，检查一下链接。',5:'浏览器播放不了这个视频。',100:'视频已被删除或设为私密。',101:'视频的上传者不允许嵌入播放，换一个官方视频。',150:'视频的上传者不允许嵌入播放，换一个官方视频。',153:'YouTube 拒绝播放：页面需要放在 https 网址上，不能直接双击打开文件。'};
+(function(){
+  if(location.protocol==='file:'){showMsg('mainMsg',ERR[153]);showMsg('editMsg',ERR[153])}
+  var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
+  s.onerror=function(){var t='YouTube 播放器加载不了，检查网络能否打开 YouTube。';showMsg('mainMsg',t);showMsg('editMsg',t)};
+  document.head.appendChild(s);
+})();
+
+function Deck(mountId,msgId,onTick){
+  this.mountId=mountId;this.msgId=msgId;this.onTick=onTick;
+  this.player=null;this.ready=false;this.pending=null;this.range=null;this.loop=false;this.rate=1;
+  var self=this;
+  setInterval(function(){
+    if(!self.ready) return;
+    var t=self.time();
+    if(self.range && self.playing() && t>=self.range.b){
+      if(self.loop) self.player.seekTo(self.range.a,true);
+      else {self.player.pauseVideo();self.range=null}
+    }
+    if(self.onTick) self.onTick(t);
+  },120);
+}
+Deck.prototype.load=function(videoId,start){
+  var self=this;this.range=null;
+  if(this.player&&this.ready){this.player.cueVideoById({videoId:videoId,startSeconds:start});return}
+  if(this.player){this.pending={videoId:videoId,start:start};return}
+  this.pending={videoId:videoId,start:start};
+  whenYT(function(){
+    if(self.player) return;
+    var p=self.pending;
+    self.player=new YT.Player(self.mountId,{videoId:p.videoId,width:'100%',height:'100%',
+      playerVars:{start:Math.floor(p.start),playsinline:1,rel:0,origin:location.origin},
+      events:{
+        onReady:function(){self.ready=true;var q=self.pending;self.pending=null;
+          if(q&&(q.videoId!==p.videoId||q.start!==p.start)) self.player.cueVideoById({videoId:q.videoId,startSeconds:q.start})},
+        onError:function(e){showMsg(self.msgId,ERR[e.data]||'视频播放出错。')}
+      }});
+  });
+};
+Deck.prototype.time=function(){try{return this.ready?this.player.getCurrentTime():0}catch(e){return 0}};
+Deck.prototype.playing=function(){try{return this.ready&&this.player.getPlayerState()===1}catch(e){return false}};
+Deck.prototype.play=function(a,b){
+  if(!this.ready) return false;
+  this.range={a:a,b:b};this.player.seekTo(a,true);
+  try{this.player.setPlaybackRate(this.rate)}catch(e){}
+  this.player.playVideo();return true;
+};
+Deck.prototype.pause=function(){if(this.ready)this.player.pauseVideo()};
+Deck.prototype.setRate=function(r){this.rate=r;try{if(this.ready)this.player.setPlaybackRate(r)}catch(e){}};
+
+/* ---------- 课程视图 ---------- */
+var cur=null;
+var deck=new Deck('mainPlayer','mainMsg',function(t){
+  if(!cur) return;
+  var len=cur.end-cur.start, x=Math.min(1,Math.max(0,(t-cur.start)/len));
+  $('tapeHead').style.left='calc('+(x*100)+'% - 1px)';
+  $('tapeBar').setAttribute('aria-valuenow',Math.round(x*len));
+  var cards=$('cards').children;
+  for(var i=0;i<cards.length;i++){var e=cur.exprs[i];cards[i].classList.toggle('active',deck.playing()&&t>=e.a&&t<=e.b)}
+});
+function playOrHint(a,b){if(!deck.play(a,b)&&$('mainMsg').hidden) showMsg('mainMsg','播放器还没准备好，稍等一两秒再点。')}
+
+function renderList(){
+  var box=$('lessonList');box.textContent='';
+  box.appendChild(el('h2',null,'全部课程'));
+  allLessons().forEach(function(l){
+    var b=el('button','lesson');b.type='button';
+    if(cur&&cur.id===l.id) b.setAttribute('aria-current','true');
+    var who=el('span','who',l.speaker);
+    who.appendChild(el('span','tag',l.sample?'示例':'自建'));
+    if(prog.done[l.id]) who.appendChild(el('span','tag done','已学完'));
+    b.appendChild(who);b.appendChild(el('span','what',l.title));
+    b.appendChild(el('span','meta',l.show+' · '+Math.round(l.end-l.start)+' 秒 · '+l.exprs.length+' 个表达'));
+    b.onclick=function(){openLesson(l.id)};
+    box.appendChild(b);
+  });
+}
+function openLesson(id,thenPlay){
+  var l=allLessons().filter(function(x){return x.id===id})[0]||allLessons()[0];
+  cur=l;showMsg('mainMsg',location.protocol==='file:'?ERR[153]:'');
+  $('lhWho').textContent=l.speaker+' · '+l.show;
+  $('lhTitle').textContent=l.title;$('lhContext').textContent=l.context||'';
+  $('tapeStart').textContent=fmt(l.start);$('tapeEnd').textContent=fmt(l.end);
+  $('tapeLen').textContent='片段 '+Math.round(l.end-l.start)+' 秒';
+  $('tapeBar').setAttribute('aria-valuemax',Math.round(l.end-l.start));
+  var src=$('lhSource');src.textContent='来源：'+l.show+'（YouTube）· ';
+  var a=el('a',null,'在 YouTube 看完整视频');a.href='https://www.youtube.com/watch?v='+encodeURIComponent(l.videoId)+'&t='+Math.floor(l.start)+'s';a.target='_blank';a.rel='noopener';src.appendChild(a);
+  $('lhSample').textContent=l.sample?'示例课。时间点按 YouTube 字幕标注，可能有一两秒偏差。':'';
+  // tape
+  var bar=$('tapeBar');Array.prototype.slice.call(bar.querySelectorAll('.seg')).forEach(function(s){s.remove()});
+  var len=l.end-l.start;
+  var groups={};   // 时间段相同的表达合并成一个标记，编号写在一起
+  l.exprs.forEach(function(e,i){var k=e.a+'|'+e.b;(groups[k]=groups[k]||{e:e,n:[],p:[]}).n.push(i+1);groups[k].p.push(e.phrase)});
+  Object.keys(groups).forEach(function(k){var g=groups[k],e=g.e;
+    var s=el('div','seg');s.style.left=((e.a-l.start)/len*100)+'%';s.style.width=Math.max(2,(e.b-e.a)/len*100)+'%';
+    s.title=g.p.join(' / ');s.appendChild(el('b',null,g.n.join('·')));bar.insertBefore(s,$('tapeHead'));
+  });
+  $('tapeHead').style.left='0';
+  renderCards();renderQuiz();renderDone();renderList();
+  deck.load(l.videoId,l.start);
+  if(thenPlay){var tries=0,iv=setInterval(function(){if(deck.play(thenPlay.a,thenPlay.b)||++tries>40)clearInterval(iv)},250)}
+}
+function renderCards(){
+  var box=$('cards');box.textContent='';
+  cur.exprs.forEach(function(e,i){
+    var c=el('article','card');
+    var top=el('div','card-top');top.appendChild(el('span','n',(i+1)+' · '+fmt(e.a)));top.appendChild(el('h3',null,e.phrase));c.appendChild(top);
+    c.appendChild(el('div','zh',e.zh));
+    if(e.use) c.appendChild(el('p','use',e.use));
+    if(e.ex&&e.ex.length){var ul=el('ul');e.ex.forEach(function(x){if(!x[0])return;var li=el('li');li.appendChild(el('span','en',x[0]));if(x[1])li.appendChild(el('span','cn',x[1]));ul.appendChild(li)});c.appendChild(ul)}
+    var acts=el('div','acts');
+    var listen=el('button','btn small','听这一句');listen.type='button';listen.onclick=function(){playOrHint(e.a,e.b)};
+    var star=el('button','btn small');star.type='button';
+    function paint(){var on=!!prog.star[starKey(cur,i)];star.textContent=on?'已加入复习':'加入复习';star.classList.toggle('on',on);star.setAttribute('aria-pressed',on)}
+    star.onclick=function(){var k=starKey(cur,i);if(prog.star[k])delete prog.star[k];else prog.star[k]=1;store.set('gmr.progress',prog);paint();renderReviewCount()};
+    paint();acts.appendChild(listen);acts.appendChild(star);c.appendChild(acts);box.appendChild(c);
+  });
+}
+function renderQuiz(){
+  var box=$('quiz');box.textContent='';
+  var qs=cur.exprs.filter(function(e){return e.cloze&&e.cloze[0]&&e.cloze[1]});
+  if(!qs.length){box.hidden=true;return} box.hidden=false;
+  box.appendChild(el('h3',null,'小测：选出空格里的说法'));
+  var answers=qs.map(function(e){return e.cloze[1]});
+  qs.forEach(function(e,qi){
+    var q=el('div','q'),p=el('p');
+    var parts=e.cloze[0].split('___');p.appendChild(document.createTextNode(parts[0]));
+    var blank=el('span','blank',' ');p.appendChild(blank);p.appendChild(document.createTextNode(parts[1]||''));q.appendChild(p);
+    var opts=el('div','opts'),fb=el('p','fb');fb.hidden=true;
+    var order=answers.map(function(a,i){return i});
+    for(var k=0;k<qi;k++) order.push(order.shift());   // 轮换顺序，正确答案不总在同一位置
+    order.forEach(function(ai){
+      var b=el('button','btn small en',answers[ai]);b.type='button';
+      b.onclick=function(){
+        var ok=answers[ai]===e.cloze[1];
+        Array.prototype.forEach.call(opts.children,function(x){x.classList.remove('wrong')});
+        b.classList.add(ok?'right':'wrong');fb.hidden=false;fb.className='fb '+(ok?'ok':'bad');
+        fb.textContent=ok?'对了。':'不对，再试一个。';if(ok)blank.textContent=e.cloze[1];
+      };opts.appendChild(b);
+    });
+    q.appendChild(opts);q.appendChild(fb);box.appendChild(q);
+  });
+}
+function renderDone(){
+  var d=!!prog.done[cur.id];$('btnDone').textContent=d?'取消“已学完”':'标记为已学完';$('btnDone').classList.toggle('on',d);
+  var n=Object.keys(prog.done).length;$('doneNote').textContent='已学完 '+n+' / '+allLessons().length+' 课';
+}
+$('btnDone').onclick=function(){if(prog.done[cur.id])delete prog.done[cur.id];else prog.done[cur.id]=1;store.set('gmr.progress',prog);renderDone();renderList()};
+$('btnPlayClip').onclick=function(){playOrHint(cur.start,cur.end)};
+$('btnPause').onclick=function(){deck.pause()};
+$('btnLoop').onclick=function(){deck.loop=!deck.loop;this.classList.toggle('on',deck.loop);this.setAttribute('aria-pressed',deck.loop)};
+$('btnSlow').onclick=function(){var s=deck.rate===1;deck.setRate(s?0.75:1);this.classList.toggle('on',s);this.setAttribute('aria-pressed',s)};
+$('tapeBar').onclick=function(ev){var r=this.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width;playOrHint(cur.start+x*(cur.end-cur.start),cur.end)};
+$('tapeBar').onkeydown=function(ev){if(ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')return;ev.preventDefault();
+  var t=Math.min(cur.end-1,Math.max(cur.start,deck.time()+(ev.key==='ArrowRight'?2:-2)));playOrHint(t,cur.end)};
+
+/* ---------- 复习 ---------- */
+function starred(){var out=[];allLessons().forEach(function(l){l.exprs.forEach(function(e,i){if(prog.star[starKey(l,i)])out.push({l:l,e:e,i:i})})});return out}
+function renderReviewCount(){$('reviewCount').textContent=starred().length}
+function renderReview(){
+  var box=$('reviewBody');box.textContent='';var items=starred();
+  if(!items.length){var em=el('div','empty');em.appendChild(el('strong',null,'还没有要复习的表达'));em.appendChild(el('p','note','在课程里点表达卡片上的“加入复习”，它就会出现在这里。'));box.appendChild(em);return}
+  var grid=el('div','review-grid');
+  items.forEach(function(it){
+    var c=el('div','flip');c.appendChild(el('h3',null,it.e.phrase));c.appendChild(el('div','from',it.l.speaker+' · '+it.l.title));
+    var back=el('div');back.hidden=true;back.appendChild(el('div','zh',it.e.zh));
+    if(it.e.ex&&it.e.ex[0]&&it.e.ex[0][0]){back.appendChild(el('div','en',it.e.ex[0][0]));back.appendChild(el('div','note',it.e.ex[0][1]||''))}
+    c.appendChild(back);
+    var acts=el('div','acts');acts.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+    var show=el('button','btn small','显示意思');show.onclick=function(){back.hidden=!back.hidden;show.textContent=back.hidden?'显示意思':'收起意思'};
+    var go=el('button','btn small','回原片听');go.onclick=function(){switchView('learn');openLesson(it.l.id,{a:it.e.a,b:it.e.b})};
+    var rm=el('button','btn small','移出复习');rm.onclick=function(){delete prog.star[starKey(it.l,it.i)];store.set('gmr.progress',prog);renderReview();renderReviewCount()};
+    acts.appendChild(show);acts.appendChild(go);acts.appendChild(rm);c.appendChild(acts);grid.appendChild(c);
+  });
+  box.appendChild(grid);
+}
+
+/* ---------- 添加课程 ---------- */
+var edDeck=new Deck('editPlayer','editMsg',null), edVideoId='', editingId=null;
+function parseVideoId(u){u=(u||'').trim();var m=u.match(/(?:v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];return /^[A-Za-z0-9_-]{11}$/.test(u)?u:''}
+function num(id){var v=parseFloat($(id).value);return isFinite(v)?v:0}
+function paintDur(){var d=num('edEnd')-num('edStart'),o=$('edDur');o.textContent=(d>0?Math.round(d*10)/10:0)+' 秒'+(d>MAX_CLIP?'，超过 60 秒':'');o.classList.toggle('over',d>MAX_CLIP||d<=0)}
+function edError(t){var e=$('edErr');e.textContent=t||'';e.hidden=!t}
+function addExprRow(d){
+  d=d||{};var row=el('div','exrow'),uid='x'+Math.random().toString(36).slice(2,8);
+  function field(label,key,ph,val,cls,type){var f=el('div','field'+(cls?' '+cls:'')),lb=el('label',null,label),inp=el('input');inp.id=uid+key;lb.htmlFor=inp.id;inp.dataset.k=key;inp.placeholder=ph||'';inp.value=val==null?'':val;if(type){inp.type=type;inp.step='0.5';inp.min='0'}f.appendChild(lb);f.appendChild(inp);return f}
+  var r1=el('div','row');r1.appendChild(field('英文表达','phrase','blow someone away',d.phrase));r1.appendChild(field('中文意思','zh','让人大为震撼',d.zh));row.appendChild(r1);
+  row.appendChild(field('用法说明','use','什么场合用、要注意什么',d.use));
+  var r2=el('div','row');r2.appendChild(field('自己写的例句（英文）','ex','I was blown away by …',d.ex&&d.ex[0]?d.ex[0][0]:''));r2.appendChild(field('例句中文','exzh','',d.ex&&d.ex[0]?d.ex[0][1]:''));row.appendChild(r2);
+  var r3=el('div','row');
+  var fa=field('这句开始（秒）','a','',d.a,'narrow','number'),fb=field('这句结束（秒）','b','',d.b,'narrow','number');
+  var ba=el('button','btn small','取当前位置');ba.type='button';ba.onclick=function(){fa.querySelector('input').value=Math.round(edDeck.time()*10)/10};
+  var bb=el('button','btn small','取当前位置');bb.type='button';bb.onclick=function(){fb.querySelector('input').value=Math.round(edDeck.time()*10)/10};
+  var tr=el('button','btn small','试听');tr.type='button';tr.onclick=function(){var a=parseFloat(fa.querySelector('input').value),b=parseFloat(fb.querySelector('input').value);if(b>a)edDeck.play(a,b)};
+  var del=el('button','btn small','删除这个表达');del.type='button';del.onclick=function(){row.remove()};
+  [fa,ba,fb,bb,tr,del].forEach(function(x){r3.appendChild(x)});row.appendChild(r3);
+  $('edExprs').appendChild(row);
+}
+function resetEditor(){editingId=null;edVideoId='';$('edHeading').textContent='新建一课';
+  ['edUrl','edSpeaker','edShow','edTitle','edContext'].forEach(function(i){$(i).value=''});$('edStart').value=0;$('edEnd').value=0;
+  $('edExprs').textContent='';addExprRow();paintDur();edError('')}
+function loadIntoEditor(l){editingId=l.id;edVideoId=l.videoId;$('edHeading').textContent='修改课程';
+  $('edUrl').value='https://www.youtube.com/watch?v='+l.videoId;$('edSpeaker').value=l.speaker;$('edShow').value=l.show;$('edTitle').value=l.title;$('edContext').value=l.context||'';
+  $('edStart').value=l.start;$('edEnd').value=l.end;$('edExprs').textContent='';l.exprs.forEach(addExprRow);paintDur();edError('');edDeck.load(l.videoId,l.start)}
+$('edLoad').onclick=function(){var id=parseVideoId($('edUrl').value);if(!id){edError('认不出这个链接，请粘贴完整的 YouTube 视频链接。');return}edError('');edVideoId=id;if(location.protocol!=='file:')showMsg('editMsg','');edDeck.load(id,num('edStart'))};
+$('edSetStart').onclick=function(){$('edStart').value=Math.round(edDeck.time()*10)/10;paintDur()};
+$('edSetEnd').onclick=function(){$('edEnd').value=Math.round(edDeck.time()*10)/10;paintDur()};
+$('edStart').oninput=$('edEnd').oninput=paintDur;
+$('edTry').onclick=function(){if(num('edEnd')>num('edStart'))edDeck.play(num('edStart'),num('edEnd'))};
+$('edAddExpr').onclick=function(){addExprRow()};
+$('edReset').onclick=resetEditor;
+function validLesson(l){
+  if(!l.videoId) return '先载入一个 YouTube 视频。';
+  if(!(l.end>l.start)) return '片段的结束时间要晚于开始时间。';
+  if(l.end-l.start>MAX_CLIP) return '片段超过 60 秒了，请缩短。';
+  if(!l.speaker||!l.title) return '请填写人物和这一课的标题。';
+  if(!l.exprs.length) return '至少写一个表达，包括英文和中文意思。';
+  return '';
+}
+$('edSave').onclick=function(){
+  var s=num('edStart'),e=num('edEnd');
+  var exprs=Array.prototype.map.call($('edExprs').children,function(row){
+    var g=function(k){return row.querySelector('[data-k="'+k+'"]').value.trim()};
+    var a=parseFloat(g('a')),b=parseFloat(g('b'));if(!isFinite(a))a=s;if(!isFinite(b)||b<=a)b=e;
+    a=Math.min(Math.max(a,s),e);b=Math.min(Math.max(b,a),e);
+    return {phrase:g('phrase'),zh:g('zh'),use:g('use'),ex:g('ex')?[[g('ex'),g('exzh')]]:[],a:a,b:b};
+  }).filter(function(x){return x.phrase&&x.zh});
+  var l={id:editingId||('c'+Date.now()),videoId:edVideoId||parseVideoId($('edUrl').value),speaker:$('edSpeaker').value.trim(),show:$('edShow').value.trim()||'YouTube',title:$('edTitle').value.trim(),context:$('edContext').value.trim(),start:s,end:e,exprs:exprs};
+  var err=validLesson(l);if(err){edError(err);return}
+  custom=custom.filter(function(x){return x.id!==l.id});custom.push(l);store.set('gmr.custom',custom);
+  edDeck.pause();resetEditor();renderMine();switchView('learn');openLesson(l.id);
+};
+function renderMine(){
+  var box=$('mineList');box.textContent='';
+  if(!custom.length){box.appendChild(el('p','note','还没有。保存的课程会列在这里，也会出现在课程列表里。'));return}
+  custom.forEach(function(l){
+    var it=el('div','item');it.appendChild(el('span',null,l.speaker+' · '+l.title));
+    var ed=el('button','btn small','修改');ed.onclick=function(){loadIntoEditor(l)};
+    var rm=el('button','btn small','删除');rm.onclick=function(){
+      if(rm.dataset.sure){custom=custom.filter(function(x){return x.id!==l.id});store.set('gmr.custom',custom);delete prog.done[l.id];store.set('gmr.progress',prog);renderMine();renderReviewCount();if(cur&&cur.id===l.id)openLesson(SAMPLE[0].id);else renderList()}
+      else{rm.dataset.sure='1';rm.textContent='确认删除';setTimeout(function(){delete rm.dataset.sure;rm.textContent='删除'},3000)}};
+    it.appendChild(ed);it.appendChild(rm);box.appendChild(it);
+  });
+}
+$('edExport').onclick=function(){var t=JSON.stringify(custom,null,1);$('edJson').value=t;
+  var done=function(ok){$('edIoNote').textContent=ok?'已复制到剪贴板，也放进了下面的文本框。':'已放进下面的文本框，请手动全选复制。'};
+  try{navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}};
+$('edImport').onclick=function(){
+  var arr;try{arr=JSON.parse($('edJson').value)}catch(e){$('edIoNote').textContent='文本不是有效的课程数据，检查是否复制完整。';return}
+  if(!Array.isArray(arr)){$('edIoNote').textContent='课程数据应该是一个列表。';return}
+  var ok=0,skip=0;arr.forEach(function(l){
+    if(!l||typeof l!=='object'||!Array.isArray(l.exprs)||!/^[A-Za-z0-9_-]{11}$/.test(l.videoId||'')){skip++;return}
+    l.start=+l.start;l.end=+l.end;l.exprs=l.exprs.filter(function(x){return x&&x.phrase&&x.zh});l.id=String(l.id||('c'+Date.now()+ok));l.sample=false;
+    if(validLesson(l)){skip++;return}
+    custom=custom.filter(function(x){return x.id!==l.id});custom.push(l);ok++});
+  store.set('gmr.custom',custom);renderMine();renderList();renderDone();
+  $('edIoNote').textContent='导入了 '+ok+' 课'+(skip?'，跳过 '+skip+' 课（缺内容或片段超过 60 秒）。':'。');
+};
+
+/* ---------- 切换页面 ---------- */
+function switchView(v){
+  ['learn','review','edit'].forEach(function(n){$('view-'+n).hidden=n!==v;$('tab-'+n).setAttribute('aria-selected',n===v)});
+  if(v!=='learn')deck.pause();if(v!=='edit')edDeck.pause();
+  if(v==='review')renderReview();if(v==='edit')renderMine();
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){switchView(b.dataset.view)}});
+
+resetEditor();renderReviewCount();openLesson(SAMPLE[0].id);
+</script>
+</body>
+</html>
