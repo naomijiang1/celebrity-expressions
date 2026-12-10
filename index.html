@@ -28,7 +28,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
 
 /* header */
 .top{border-bottom:1px solid var(--line);background:var(--surface)}
@@ -43,7 +43,7 @@ a{color:inherit}
 .tabs button:not([aria-selected="true"]):hover{border-color:var(--line)}
 .tabs .count{font-family:var(--mono);font-size:12px;margin-left:4px;opacity:.75}
 
-main{padding:22px 0 60px}
+main.wrap{padding:18px 20px 60px}
 .view[hidden]{display:none}
 
 /* shared bits */
@@ -60,11 +60,15 @@ main{padding:22px 0 60px}
 .en{font-family:var(--display)}
 
 /* learn view */
-.learn{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start}
-.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* 视频列的宽度跟着窗口高度走：尽量大，但整块视频加字幕要留在一屏内 */
+.learn{--vw:max(520px,calc((100vh - 250px)*16/9));display:grid;grid-template-columns:minmax(0,var(--vw)) minmax(320px,1fr);gap:24px;align-items:start}
+.picker{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:14px}
+.picker-lab{font-size:13px;color:var(--muted);margin-left:6px}
+.picker select{flex:1 1 240px;min-width:0;max-width:560px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px}
+.all-h{font-size:15px;margin:34px 0 10px}
 .filters{display:flex;gap:6px;flex-wrap:wrap}
 .filters .btn{border-radius:999px}
-.lessons{display:flex;flex-direction:column;gap:8px}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .lesson{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px}
 .lesson:hover{border-color:var(--ink);border-left-color:var(--ink)}
 .lesson[aria-current="true"]{border-color:var(--ink);border-left-color:var(--accent)}
@@ -73,10 +77,9 @@ main{padding:22px 0 60px}
 .lesson .meta{display:block;color:var(--muted);font-size:12px}
 
 .stage{min-width:0;display:flex;flex-direction:column;gap:16px}
-.lesson-head h2{margin:0;font-size:21px;line-height:1.35;text-wrap:balance}
+.lesson-head h2{margin:0;font-size:22px;line-height:1.35;text-wrap:balance}
 .lesson-head p{margin:4px 0 0;color:var(--muted);max-width:62ch}
 .lesson-head .who{font-family:var(--display);font-weight:700;color:var(--accent);font-size:14px;letter-spacing:.02em}
-.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
 .player{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;min-height:200px}
 .player>div,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .player-msg{margin:8px 0 0;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;font-size:13px;background:var(--surface)}
@@ -160,12 +163,10 @@ main{padding:22px 0 60px}
 .mine .item span{flex:1 1 160px;min-width:0}
 footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding:16px 0 30px}
 
-@media (min-width:961px) and (min-height:820px){.cols>div:first-child{position:sticky;top:16px}}
 @media (max-width:960px){
-  .learn,.cols,.edit{grid-template-columns:minmax(0,1fr)}
-  .lessons{flex-direction:row;overflow-x:auto;padding-bottom:6px}
-  .lesson{flex:0 0 230px}
+  .learn,.edit{grid-template-columns:minmax(0,1fr)}
   .tabs{margin-left:0}
+  .picker-lab{display:none}
 }
 </style>
 </head>
@@ -186,17 +187,18 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 
 <main class="wrap">
   <!-- 课程 -->
-  <section class="view learn" id="view-learn">
-    <aside class="side" aria-label="课程列表"><div class="filters" id="langFilter" role="group" aria-label="按语言筛选"></div><div class="lessons" id="lessonList"></div></aside>
-    <div class="stage">
-      <div class="lesson-head">
-        <div class="who" id="lhWho"></div>
-        <h2 id="lhTitle"></h2>
-        <p id="lhContext"></p>
-      </div>
-      <div class="cols">
+  <section class="view" id="view-learn">
+    <div class="picker">
+      <div class="filters" id="langFilter" role="group" aria-label="按语言筛选"></div>
+      <label class="picker-lab" for="lessonSelect">课程</label>
+      <select id="lessonSelect"></select>
+      <button class="btn small" id="btnPrev" type="button">上一课</button>
+      <button class="btn small" id="btnNext" type="button">下一课</button>
+    </div>
+    <div class="learn">
+      <div class="stage">
         <div>
-          <div class="player"><div id="mainPlayer"></div></div>
+          <div class="player" id="playerBox"><div id="mainPlayer"></div></div>
           <p class="player-msg" id="mainMsg" hidden></p>
           <div class="subs" id="subs">
             <div class="lab">导读字幕（中文大意）。原文字幕在播放器里，用右下角的 CC 开关。</div>
@@ -214,18 +216,25 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
             <button class="btn" id="btnLoop" aria-pressed="false">循环播放</button>
             <button class="btn" id="btnSlow" aria-pressed="false">慢速 0.75×</button>
           </div>
-          <ol class="sublist" id="subList" lang="zh-CN"></ol>
+        </div>
+        <div class="lesson-head">
+          <div class="who" id="lhWho"></div>
+          <h2 id="lhTitle"></h2>
+          <p id="lhContext"></p>
           <p class="source" id="lhSource"></p>
           <p class="note" id="lhSample"></p>
         </div>
-        <div class="cards" id="cards"></div>
+        <ol class="sublist" id="subList" lang="zh-CN"></ol>
+        <div class="quiz" id="quiz"></div>
+        <div class="finish">
+          <button class="btn" id="btnDone"></button>
+          <span class="note" id="doneNote"></span>
+        </div>
       </div>
-      <div class="quiz" id="quiz"></div>
-      <div class="finish">
-        <button class="btn" id="btnDone"></button>
-        <span class="note" id="doneNote"></span>
-      </div>
+      <div class="cards" id="cards"></div>
     </div>
+    <h2 class="all-h">全部课程</h2>
+    <div class="lessons" id="lessonList"></div>
   </section>
 
   <!-- 复习 -->
@@ -559,7 +568,11 @@ function renderSubs(){
     b.appendChild(el('span',null,(s.orig?s.orig+(s.zh?' ／ ':''):'')+(s.zh||'')));b.onclick=function(){playOrHint(s.a,s.b)};li.appendChild(b);list.appendChild(li)});
   paintSubs(-1,[]);
 }
-function playOrHint(a,b){if(!deck.play(a,b)&&$('mainMsg').hidden) showMsg('mainMsg','播放器还没准备好，稍等一两秒再点。')}
+function playOrHint(a,b){
+  if(!deck.play(a,b)){if($('mainMsg').hidden) showMsg('mainMsg','播放器还没准备好，稍等一两秒再点。');return}
+  var r=$('playerBox').getBoundingClientRect();
+  if(r.top<0||r.top>window.innerHeight*0.6){try{$('playerBox').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
+}
 
 var LANGS={en:'English',fr:'Français'}, langFilter='all';
 function langOf(l){return l.lang==='fr'?'fr':'en'}
@@ -571,22 +584,36 @@ function renderFilter(){
     b.onclick=function(){langFilter=o[0];renderList()};box.appendChild(b);
   });
 }
+function shownLessons(){return allLessons().filter(function(l){return langFilter==='all'||langOf(l)===langFilter})}
+function lessonCard(l){
+  var b=el('button','lesson');b.type='button';
+  if(cur&&cur.id===l.id) b.setAttribute('aria-current','true');
+  var who=el('span','who',l.speaker);
+  who.appendChild(el('span','tag',langOf(l).toUpperCase()+(l.level?' · '+l.level:'')));
+  if(!l.sample) who.appendChild(el('span','tag','自建'));
+  if(prog.done[l.id]) who.appendChild(el('span','tag done','已学完'));
+  b.appendChild(who);b.appendChild(el('span','what',l.title));
+  b.appendChild(el('span','meta',l.show+' · '+Math.round(l.end-l.start)+' 秒 · '+l.exprs.length+' 个表达'));
+  b.onclick=function(){openLesson(l.id);try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){window.scrollTo(0,0)}};
+  return b;
+}
 function renderList(){
   renderFilter();
-  var box=$('lessonList');box.textContent='';
-  allLessons().filter(function(l){return langFilter==='all'||langOf(l)===langFilter}).forEach(function(l){
-    var b=el('button','lesson');b.type='button';
-    if(cur&&cur.id===l.id) b.setAttribute('aria-current','true');
-    var who=el('span','who',l.speaker);
-    who.appendChild(el('span','tag',langOf(l).toUpperCase()+(l.level?' · '+l.level:'')));
-    if(!l.sample) who.appendChild(el('span','tag','自建'));
-    if(prog.done[l.id]) who.appendChild(el('span','tag done','已学完'));
-    b.appendChild(who);b.appendChild(el('span','what',l.title));
-    b.appendChild(el('span','meta',l.show+' · '+Math.round(l.end-l.start)+' 秒 · '+l.exprs.length+' 个表达'));
-    b.onclick=function(){openLesson(l.id)};
-    box.appendChild(b);
+  var list=shownLessons(),box=$('lessonList'),sel=$('lessonSelect');box.textContent='';sel.textContent='';
+  list.forEach(function(l){box.appendChild(lessonCard(l))});
+  // 下拉框里当前这一课始终在，即使它不属于正在筛选的语言
+  var opts=list.slice();if(cur&&opts.indexOf(cur)<0)opts.unshift(cur);
+  Object.keys(LANGS).forEach(function(k){
+    var items=opts.filter(function(l){return langOf(l)===k});if(!items.length)return;
+    var g=document.createElement('optgroup');g.label=LANGS[k];
+    items.forEach(function(l){var o=el('option',null,(prog.done[l.id]?'✓ ':'')+l.speaker+'：'+l.title+'（'+Math.round(l.end-l.start)+' 秒）');o.value=l.id;g.appendChild(o)});sel.appendChild(g);
   });
+  if(cur)sel.value=cur.id;
+  var i=cur?list.indexOf(cur):-1;$('btnPrev').disabled=list.length<2||i===0;$('btnNext').disabled=list.length<2||i===list.length-1;
 }
+function step(d){var list=shownLessons(),i=cur?list.indexOf(cur):-1,n=list[i<0?0:i+d];if(n)openLesson(n.id)}
+$('lessonSelect').onchange=function(){openLesson(this.value)};
+$('btnPrev').onclick=function(){step(-1)};$('btnNext').onclick=function(){step(1)};
 function openLesson(id,thenPlay){
   var l=allLessons().filter(function(x){return x.id===id})[0]||allLessons()[0];
   cur=l;showMsg('mainMsg',location.protocol==='file:'?ERR[153]:'');
