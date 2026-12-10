@@ -24,7 +24,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 a{color:inherit}
@@ -61,8 +61,10 @@ main{padding:22px 0 60px}
 
 /* learn view */
 .learn{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters .btn{border-radius:999px}
 .lessons{display:flex;flex-direction:column;gap:8px}
-.lessons h2{font-size:13px;margin:0 0 2px;color:var(--muted);font-weight:500}
 .lesson{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px}
 .lesson:hover{border-color:var(--ink);border-left-color:var(--ink)}
 .lesson[aria-current="true"]{border-color:var(--ink);border-left-color:var(--accent)}
@@ -130,7 +132,7 @@ main{padding:22px 0 60px}
 .panel h2,.panel h3{margin:0;font-size:16px}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:13px;font-weight:500}
-.field input,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;width:100%}
+.field input,.field textarea,.field select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:7px 10px;width:100%}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row .field{flex:1 1 120px}
 .row .field.narrow{flex:0 1 96px}
@@ -148,7 +150,6 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 @media (max-width:960px){
   .learn,.cols,.edit{grid-template-columns:minmax(0,1fr)}
   .lessons{flex-direction:row;overflow-x:auto;padding-bottom:6px}
-  .lessons h2{display:none}
   .lesson{flex:0 0 230px}
   .tabs{margin-left:0}
 }
@@ -159,7 +160,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
   <div class="wrap">
     <div class="brand">
       <h1>跟名人学<i>表达</i></h1>
-      <p>每课一段不超过 1 分钟的真实采访，学 2–3 个地道说法</p>
+      <p>每课一段不超过 1 分钟的真实采访，学几个地道说法</p>
     </div>
     <nav class="tabs" role="tablist" aria-label="页面">
       <button role="tab" id="tab-learn" data-view="learn" aria-selected="true">课程</button>
@@ -172,7 +173,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 <main class="wrap">
   <!-- 课程 -->
   <section class="view learn" id="view-learn">
-    <aside class="lessons" id="lessonList" aria-label="课程列表"></aside>
+    <aside class="side" aria-label="课程列表"><div class="filters" id="langFilter" role="group" aria-label="按语言筛选"></div><div class="lessons" id="lessonList"></div></aside>
     <div class="stage">
       <div class="lesson-head">
         <div class="who" id="lhWho"></div>
@@ -238,6 +239,10 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         <div class="field"><label for="edSpeaker">人物</label><input id="edSpeaker" placeholder="Taylor Swift"></div>
         <div class="field"><label for="edShow">节目或频道</label><input id="edShow" placeholder="The Tonight Show"></div>
       </div>
+      <div class="row">
+        <div class="field"><label for="edLang">教的语言</label><select id="edLang"><option value="en">English</option><option value="fr">Français</option></select></div>
+        <div class="field"><label for="edLevel">难度（可不填）</label><input id="edLevel" placeholder="B2–C1"></div>
+      </div>
       <div class="field"><label for="edTitle">这一课的标题</label><input id="edTitle" placeholder="例如：怎么委婉地说不"></div>
       <div class="field"><label for="edContext">一句话背景</label><input id="edContext" placeholder="这段在聊什么"></div>
     </div>
@@ -267,7 +272,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 <script>
 /* ---------- 示例课程：视频编号和时间点取自 YouTube 官方频道的字幕 ---------- */
 var SAMPLE = [
- {id:'ts-fallon-favourite', sample:true, videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
+ {id:'ts-fallon-favourite', sample:true, lang:'en', level:'B2', videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
   title:'自己最偏爱的作品，往往不是主打', context:'Taylor 讲她最喜欢的歌通常成不了主打，还有这首歌是在什么心情下写出来的。', start:204, end:260,
   exprs:[
    {phrase:'line up with', zh:'和……一致、对得上', a:212, b:218,
@@ -283,7 +288,7 @@ var SAMPLE = [
     ex:[['She was going through a rough time after the layoff.','被裁之后她那段时间过得很难。'],['Everyone goes through a tough time in their first term abroad.','出国第一学期谁都会有一段难熬的日子。']],
     cloze:['He’s ___ a hard time at work right now.','going through']}
   ]},
- {id:'ts-fallon-shortfilm', sample:true, videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
+ {id:'ts-fallon-shortfilm', sample:true, lang:'en', level:'B2', videoId:'0Kr4JO9591c', speaker:'Taylor Swift', show:'The Tonight Show Starring Jimmy Fallon',
   title:'夸人夸到位', context:'Taylor 介绍自己编剧并执导的短片，以及两位主演带给她的震撼。', start:436, end:464,
   exprs:[
    {phrase:'based on the premise of', zh:'以……为前提或设定', a:436, b:444,
@@ -299,7 +304,7 @@ var SAMPLE = [
     ex:[['The teamwork in that group is on another planet.','那个小组的配合完全是另一个水平。'],['He was on another planet during the meeting.','开会的时候他完全心不在焉。']],
     cloze:['Their customer service is ___ compared with the rest.','on another planet']}
   ]},
- {id:'ew-letterman-chapter', sample:true, videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
+ {id:'ew-letterman-chapter', sample:true, lang:'en', level:'B2', videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
   title:'一个阶段结束了，怎么说', context:'主持人问 Emma，演了十多年的角色告一段落，她怎么看这段经历。', start:31, end:66,
   exprs:[
    {phrase:'move on to', zh:'进入下一个阶段或话题', a:31, b:38,
@@ -315,7 +320,7 @@ var SAMPLE = [
     ex:[['Studying abroad was a once-in-a-lifetime experience.','留学是一生难得一次的经历。'],['It’s a once-in-a-lifetime chance, so I said yes.','这是千载难逢的机会，所以我答应了。']],
     cloze:['Working on the Olympics was a ___ opportunity.','once-in-a-lifetime']}
   ]},
- {id:'ew-letterman-audience', sample:true, videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
+ {id:'ew-letterman-audience', sample:true, lang:'en', level:'B2', videoId:'neeJRl6zVio', speaker:'Emma Watson', show:'Letterman',
   title:'英国观众和美国观众有什么不同', context:'Emma 比较伦敦首映和纽约首映的观众反应。', start:162, end:210,
   exprs:[
    {phrase:'tend to be', zh:'往往、通常比较……', a:170, b:178,
@@ -331,6 +336,82 @@ var SAMPLE = [
     ex:[['As much as I love London, the rent is painful.','虽然我很爱伦敦，房租实在太贵。'],['As much as I’d like to join, I have a deadline tomorrow.','我很想参加，可是明天有个截止日期。']],
     cloze:['___ I love my team, I need a new challenge.','As much as']}
   ]}
+ ,{id:'cr-cafdm-interview', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
+  title:'好演员就一定擅长采访吗', context:'主持人问 Camille：好演员是不是也得会接受采访？她拿一位自己很喜欢的美国女演员举例。口语很随意，有不少日常俚语。', start:357, end:384,
+  exprs:[
+   {phrase:'c’est une cata', zh:'简直是场灾难、糟透了', a:364, b:373,
+    use:'cata 是 catastrophe 的口语缩略，朋友之间常用。加 un peu 可以把话说轻一点：c’est un peu une cata。正式场合说 c’est une catastrophe。',
+    ex:[['Mon entretien d’hier, c’était une cata.','我昨天的面试糟透了。'],['Sans café le matin, c’est la cata.','早上没咖啡就全完了。']],
+    cloze:['J’ai oublié mes notes : la présentation a été une vraie ___.','cata']},
+   {phrase:'ne pas avoir de filtre', zh:'说话不过脑子、想到什么说什么', a:364, b:373,
+    use:'形容人说话不加修饰，可褒可贬。sans filtre 也能单独当形容词用：elle est sans filtre。',
+    ex:[['Il n’a aucun filtre, il dit tout ce qu’il pense.','他口无遮拦，想什么说什么。'],['J’aime bien les gens sans filtre, au moins on sait à quoi s’en tenir.','我挺喜欢直来直去的人，至少知道该怎么相处。']],
+    cloze:['Elle dit tout ce qui lui passe par la tête, elle n’a pas de ___.','filtre']},
+   {phrase:'ça lui retombe dessus', zh:'后果落回到他（她）自己头上', a:373, b:381,
+    use:'retomber sur quelqu’un 指言行的坏结果反过来由本人承担。口语里用 dessus 代替“sur 加人”：ça va te retomber dessus。',
+    ex:[['Si tu mens au client, ça va te retomber dessus.','你要是对客户撒谎，最后吃亏的是你自己。'],['C’est toujours sur moi que ça retombe.','最后背锅的总是我。']],
+    cloze:['Ne signe pas sans lire, ça risque de te ___ dessus.','retomber']},
+   {phrase:'avoir un mauvais fond', zh:'本性坏、心眼不好', a:373, b:381,
+    use:'fond 指人的本性。常用否定来替人说话：il n’a pas un mauvais fond（他人不坏）。反义是 avoir bon fond。',
+    ex:[['Il est maladroit, mais il n’a pas un mauvais fond.','他笨手笨脚，但人不坏。'],['Elle râle beaucoup, pourtant elle a bon fond.','她老爱抱怨，可心地是好的。']],
+    cloze:['Il parle sans réfléchir, mais il n’a pas un mauvais ___.','fond']}
+  ]},
+ {id:'cr-cafdm-metier', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
+  title:'会不会劝在乎的人入这一行', context:'主持人问她会不会建议自己在乎的人去当演员。她先说不会，接着解释为什么其实没那么简单。', start:539, end:576,
+  exprs:[
+   {phrase:'dans l’absolu', zh:'原则上、抛开具体情况来说', a:546, b:553,
+    use:'先给出一个理论上成立的看法，后面通常跟 mais 提出现实的保留。口头和书面都用，是 C1 常见的让步说法。',
+    ex:[['Dans l’absolu, tu as raison, mais on n’a pas le budget.','原则上你说得对，可我们没这个预算。'],['Dans l’absolu, j’aimerais vivre à l’étranger.','抛开现实不谈，我是想去国外生活的。']],
+    cloze:['___, c’est une bonne idée, mais le délai est trop court.','Dans l’absolu']},
+   {phrase:'il faut y aller', zh:'那就得放手去做', a:561, b:569,
+    use:'y aller 在这里不是“去某地”，而是“动手干、别犹豫”。口语里常省掉 il：faut y aller。',
+    ex:[['Si tu en as vraiment envie, il faut y aller.','你真想做的话就去做。'],['Vas-y, lance-toi !','去吧，放手干！']],
+    cloze:['C’est risqué, mais si c’est ton rêve, il faut ___.','y aller']},
+   {phrase:'viscéral', zh:'发自内心深处的、本能的', a:561, b:569,
+    use:'字面是“内脏的”，引申为不经思考、从身体里冒出来的强烈感受。可以说 un besoin viscéral、une peur viscérale。',
+    ex:[['J’ai un besoin viscéral d’écrire.','我有一种发自心底的写作冲动。'],['C’est une peur viscérale, je ne peux pas l’expliquer.','这是种本能的恐惧，我解释不了。']],
+    cloze:['Pour lui, la musique est un besoin ___.','viscéral']},
+   {phrase:'avoir les reins solides', zh:'扛得住、底子厚', a:569, b:576,
+    use:'reins 是腰。指有足够的财力或心理承受力撑过难关，谈创业和职业风险时很常见。',
+    ex:[['Pour lancer une entreprise, il faut avoir les reins solides.','创业得扛得住才行。'],['Elle a les reins solides, elle tiendra jusqu’au bout.','她底子厚，能撑到最后。']],
+    cloze:['Ce secteur est instable, il faut avoir les ___ solides.','reins']}
+  ]},
+ {id:'cr-cafdm-transition', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
+  title:'离开热门剧，转向作者电影', context:'Camille 解释她为什么离开那部让她出名的剧，以及在法国从商业片转到作者电影有多难。', start:2929, end:2987,
+  exprs:[
+   {phrase:'peu importe', zh:'不管……、……无所谓', a:2946, b:2955,
+    use:'后面直接跟名词：peu importe le rôle。也可以单独成句回答别人。',
+    ex:[['Peu importe le salaire, je veux ce poste.','薪水多少无所谓，我想要这个职位。'],['Peu importe ce qu’ils disent, continue.','别管他们说什么，继续做。']],
+    cloze:['___ l’heure, appelle-moi quand tu arrives.','Peu importe']},
+   {phrase:'faire le grand écart', zh:'在相距很远的两头之间跨越', a:2968, b:2979,
+    use:'本义是劈叉。比喻在两个差别很大的领域或立场之间同时站住脚。',
+    ex:[['Elle fait le grand écart entre la finance et le théâtre.','她在金融和戏剧之间来回跨界。'],['Le gouvernement fait le grand écart entre écologie et croissance.','政府在环保和增长之间两头兼顾。']],
+    cloze:['Passer de la pub au documentaire, c’est faire le grand ___.','écart']},
+   {phrase:'se lancer un défi', zh:'给自己定下一个挑战', a:2968, b:2979,
+    use:'se lancer 强调是自己主动发起。向别人发起挑战是 lancer un défi à quelqu’un，接受挑战是 relever un défi。',
+    ex:[['Je me suis lancé le défi de courir un marathon.','我给自己定了个跑马拉松的挑战。'],['C’est un défi que je me suis lancé l’an dernier.','这是我去年给自己定的挑战。']],
+    cloze:['Apprendre le français en un an, c’est le ___ que je me suis lancé.','défi']},
+   {phrase:'cracher dessus', zh:'贬低、看不上', a:2977, b:2986,
+    use:'cracher sur 本义是往……上吐口水。口语里多用否定：je ne crache pas dessus，意思是“我可没有瞧不起它”，也可以表示“有的话我不会拒绝”。',
+    ex:[['Ce poste m’a beaucoup appris, je ne crache pas dessus.','那份工作让我学到很多，我不会说它不好。'],['Une semaine de vacances ? Je ne cracherais pas dessus.','休一周假？我可不会拒绝。']],
+    cloze:['C’était une belle expérience, je ne ___ pas dessus.','crache']}
+  ]},
+ {id:'cr-cafdm-ambition', sample:true, lang:'fr', level:'B2–C1', videoId:'JJ0XIo9ShZ8', speaker:'Camille Razat', show:'Conversations avant la fin du monde',
+  title:'有野心，但别被它压垮', context:'主持人请她给刚入行的年轻女性一条建议。片段里有一句粗口。', start:4009, end:4039,
+  exprs:[
+   {phrase:'écrasant', zh:'压得人喘不过气的', a:4009, b:4018,
+    use:'来自 écraser（压碎）。可以形容压力、责任、工作量，也可以形容优势：une victoire écrasante（压倒性胜利）。',
+    ex:[['La charge de travail est écrasante ce mois-ci.','这个月的工作量压得人喘不过气。'],['Il ressent une pression écrasante avant les examens.','考试前他压力大得不行。']],
+    cloze:['Elle a démissionné parce que la pression était ___.','écrasante']},
+   {phrase:'exigeant avec soi-même', zh:'对自己要求很高', a:4018, b:4026,
+    use:'exigeant 后面用 avec 或 envers 加人。面试里谈缺点时很好用：je suis parfois trop exigeant(e) avec moi-même。',
+    ex:[['Je suis exigeante avec moi-même, parfois trop.','我对自己要求高，有时过头了。'],['Notre chef est exigeant mais juste.','我们主管要求严，但很公正。']],
+    cloze:['Il est très ___ avec ses équipes.','exigeant']},
+   {phrase:'se prendre au sérieux', zh:'太把自己当回事', a:4031, b:4039,
+    use:'prendre quelque chose au sérieux 是认真对待某事，是好事；反身的 se prendre au sérieux 带贬义。她在这里正是拿两者做对比。',
+    ex:[['Il travaille bien, mais il se prend trop au sérieux.','他活儿干得好，就是太把自己当回事。'],['Prends ton travail au sérieux, pas toi-même.','把工作当回事，别把自己太当回事。']],
+    cloze:['On peut être professionnel sans se ___ au sérieux.','prendre']}
+  ]}
 ];
 
 /* ---------- 存储 ---------- */
@@ -344,7 +425,7 @@ if(!prog.done) prog.done={}; if(!prog.star) prog.star={};
 function allLessons(){return SAMPLE.concat(custom)}
 function $(id){return document.getElementById(id)}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+function fmt(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=('0'+(s%60)).slice(-2);return h?h+':'+('0'+m).slice(-2)+':'+ss:m+':'+ss}
 function starKey(l,i){return l.id+'#'+i}
 var MAX_CLIP = 60;
 
@@ -415,14 +496,25 @@ var deck=new Deck('mainPlayer','mainMsg',function(t){
 });
 function playOrHint(a,b){if(!deck.play(a,b)&&$('mainMsg').hidden) showMsg('mainMsg','播放器还没准备好，稍等一两秒再点。')}
 
+var LANGS={en:'English',fr:'Français'}, langFilter='all';
+function langOf(l){return l.lang==='fr'?'fr':'en'}
+function renderFilter(){
+  var box=$('langFilter');box.textContent='';
+  [['all','全部']].concat(Object.keys(LANGS).map(function(k){return [k,LANGS[k]]})).forEach(function(o){
+    var n=o[0]==='all'?allLessons().length:allLessons().filter(function(l){return langOf(l)===o[0]}).length;
+    var b=el('button','btn small'+(langFilter===o[0]?' on':''),o[1]+' '+n);b.type='button';b.setAttribute('aria-pressed',langFilter===o[0]);
+    b.onclick=function(){langFilter=o[0];renderList()};box.appendChild(b);
+  });
+}
 function renderList(){
+  renderFilter();
   var box=$('lessonList');box.textContent='';
-  box.appendChild(el('h2',null,'全部课程'));
-  allLessons().forEach(function(l){
+  allLessons().filter(function(l){return langFilter==='all'||langOf(l)===langFilter}).forEach(function(l){
     var b=el('button','lesson');b.type='button';
     if(cur&&cur.id===l.id) b.setAttribute('aria-current','true');
     var who=el('span','who',l.speaker);
-    who.appendChild(el('span','tag',l.sample?'示例':'自建'));
+    who.appendChild(el('span','tag',langOf(l).toUpperCase()+(l.level?' · '+l.level:'')));
+    if(!l.sample) who.appendChild(el('span','tag','自建'));
     if(prog.done[l.id]) who.appendChild(el('span','tag done','已学完'));
     b.appendChild(who);b.appendChild(el('span','what',l.title));
     b.appendChild(el('span','meta',l.show+' · '+Math.round(l.end-l.start)+' 秒 · '+l.exprs.length+' 个表达'));
@@ -433,7 +525,7 @@ function renderList(){
 function openLesson(id,thenPlay){
   var l=allLessons().filter(function(x){return x.id===id})[0]||allLessons()[0];
   cur=l;showMsg('mainMsg',location.protocol==='file:'?ERR[153]:'');
-  $('lhWho').textContent=l.speaker+' · '+l.show;
+  $('lhWho').textContent=l.speaker+' · '+l.show+' · '+LANGS[langOf(l)]+(l.level?' '+l.level:'');
   $('lhTitle').textContent=l.title;$('lhContext').textContent=l.context||'';
   $('tapeStart').textContent=fmt(l.start);$('tapeEnd').textContent=fmt(l.end);
   $('tapeLen').textContent='片段 '+Math.round(l.end-l.start)+' 秒';
@@ -441,6 +533,7 @@ function openLesson(id,thenPlay){
   var src=$('lhSource');src.textContent='来源：'+l.show+'（YouTube）· ';
   var a=el('a',null,'在 YouTube 看完整视频');a.href='https://www.youtube.com/watch?v='+encodeURIComponent(l.videoId)+'&t='+Math.floor(l.start)+'s';a.target='_blank';a.rel='noopener';src.appendChild(a);
   $('lhSample').textContent=l.sample?'示例课。时间点按 YouTube 字幕标注，可能有一两秒偏差。':'';
+  $('cards').lang=$('quiz').lang=langOf(l);
   // tape
   var bar=$('tapeBar');Array.prototype.slice.call(bar.querySelectorAll('.seg')).forEach(function(s){s.remove()});
   var len=l.end-l.start;
@@ -460,9 +553,9 @@ function renderCards(){
   cur.exprs.forEach(function(e,i){
     var c=el('article','card');
     var top=el('div','card-top');top.appendChild(el('span','n',(i+1)+' · '+fmt(e.a)));top.appendChild(el('h3',null,e.phrase));c.appendChild(top);
-    c.appendChild(el('div','zh',e.zh));
-    if(e.use) c.appendChild(el('p','use',e.use));
-    if(e.ex&&e.ex.length){var ul=el('ul');e.ex.forEach(function(x){if(!x[0])return;var li=el('li');li.appendChild(el('span','en',x[0]));if(x[1])li.appendChild(el('span','cn',x[1]));ul.appendChild(li)});c.appendChild(ul)}
+    var zh=el('div','zh',e.zh);zh.lang='zh-CN';c.appendChild(zh);
+    if(e.use){var use=el('p','use',e.use);use.lang='zh-CN';c.appendChild(use)}
+    if(e.ex&&e.ex.length){var ul=el('ul');e.ex.forEach(function(x){if(!x[0])return;var li=el('li');li.appendChild(el('span','en',x[0]));if(x[1]){var cn=el('span','cn',x[1]);cn.lang='zh-CN';li.appendChild(cn)}ul.appendChild(li)});c.appendChild(ul)}
     var acts=el('div','acts');
     var listen=el('button','btn small','听这一句');listen.type='button';listen.onclick=function(){playOrHint(e.a,e.b)};
     var star=el('button','btn small');star.type='button';
@@ -475,13 +568,13 @@ function renderQuiz(){
   var box=$('quiz');box.textContent='';
   var qs=cur.exprs.filter(function(e){return e.cloze&&e.cloze[0]&&e.cloze[1]});
   if(!qs.length){box.hidden=true;return} box.hidden=false;
-  box.appendChild(el('h3',null,'小测：选出空格里的说法'));
+  var qh=el('h3',null,'小测：选出空格里的说法');qh.lang='zh-CN';box.appendChild(qh);
   var answers=qs.map(function(e){return e.cloze[1]});
   qs.forEach(function(e,qi){
     var q=el('div','q'),p=el('p');
     var parts=e.cloze[0].split('___');p.appendChild(document.createTextNode(parts[0]));
     var blank=el('span','blank',' ');p.appendChild(blank);p.appendChild(document.createTextNode(parts[1]||''));q.appendChild(p);
-    var opts=el('div','opts'),fb=el('p','fb');fb.hidden=true;
+    var opts=el('div','opts'),fb=el('p','fb');fb.hidden=true;fb.lang='zh-CN';
     var order=answers.map(function(a,i){return i});
     for(var k=0;k<qi;k++) order.push(order.shift());   // 轮换顺序，正确答案不总在同一位置
     order.forEach(function(ai){
@@ -552,10 +645,10 @@ function addExprRow(d){
   $('edExprs').appendChild(row);
 }
 function resetEditor(){editingId=null;edVideoId='';$('edHeading').textContent='新建一课';
-  ['edUrl','edSpeaker','edShow','edTitle','edContext'].forEach(function(i){$(i).value=''});$('edStart').value=0;$('edEnd').value=0;
+  ['edUrl','edSpeaker','edShow','edTitle','edContext','edLevel'].forEach(function(i){$(i).value=''});$('edStart').value=0;$('edEnd').value=0;
   $('edExprs').textContent='';addExprRow();paintDur();edError('')}
 function loadIntoEditor(l){editingId=l.id;edVideoId=l.videoId;$('edHeading').textContent='修改课程';
-  $('edUrl').value='https://www.youtube.com/watch?v='+l.videoId;$('edSpeaker').value=l.speaker;$('edShow').value=l.show;$('edTitle').value=l.title;$('edContext').value=l.context||'';
+  $('edUrl').value='https://www.youtube.com/watch?v='+l.videoId;$('edSpeaker').value=l.speaker;$('edShow').value=l.show;$('edTitle').value=l.title;$('edContext').value=l.context||'';$('edLang').value=langOf(l);$('edLevel').value=l.level||'';
   $('edStart').value=l.start;$('edEnd').value=l.end;$('edExprs').textContent='';l.exprs.forEach(addExprRow);paintDur();edError('');edDeck.load(l.videoId,l.start)}
 $('edLoad').onclick=function(){var id=parseVideoId($('edUrl').value);if(!id){edError('认不出这个链接，请粘贴完整的 YouTube 视频链接。');return}edError('');edVideoId=id;if(location.protocol!=='file:')showMsg('editMsg','');edDeck.load(id,num('edStart'))};
 $('edSetStart').onclick=function(){$('edStart').value=Math.round(edDeck.time()*10)/10;paintDur()};
@@ -580,7 +673,7 @@ $('edSave').onclick=function(){
     a=Math.min(Math.max(a,s),e);b=Math.min(Math.max(b,a),e);
     return {phrase:g('phrase'),zh:g('zh'),use:g('use'),ex:g('ex')?[[g('ex'),g('exzh')]]:[],a:a,b:b};
   }).filter(function(x){return x.phrase&&x.zh});
-  var l={id:editingId||('c'+Date.now()),videoId:edVideoId||parseVideoId($('edUrl').value),speaker:$('edSpeaker').value.trim(),show:$('edShow').value.trim()||'YouTube',title:$('edTitle').value.trim(),context:$('edContext').value.trim(),start:s,end:e,exprs:exprs};
+  var l={id:editingId||('c'+Date.now()),videoId:edVideoId||parseVideoId($('edUrl').value),speaker:$('edSpeaker').value.trim(),show:$('edShow').value.trim()||'YouTube',title:$('edTitle').value.trim(),context:$('edContext').value.trim(),lang:$('edLang').value,level:$('edLevel').value.trim(),start:s,end:e,exprs:exprs};
   var err=validLesson(l);if(err){edError(err);return}
   custom=custom.filter(function(x){return x.id!==l.id});custom.push(l);store.set('gmr.custom',custom);
   edDeck.pause();resetEditor();renderMine();switchView('learn');openLesson(l.id);
@@ -605,7 +698,7 @@ $('edImport').onclick=function(){
   if(!Array.isArray(arr)){$('edIoNote').textContent='课程数据应该是一个列表。';return}
   var ok=0,skip=0;arr.forEach(function(l){
     if(!l||typeof l!=='object'||!Array.isArray(l.exprs)||!/^[A-Za-z0-9_-]{11}$/.test(l.videoId||'')){skip++;return}
-    l.start=+l.start;l.end=+l.end;l.exprs=l.exprs.filter(function(x){return x&&x.phrase&&x.zh});l.id=String(l.id||('c'+Date.now()+ok));l.sample=false;
+    l.start=+l.start;l.end=+l.end;l.exprs=l.exprs.filter(function(x){return x&&x.phrase&&x.zh});l.id=String(l.id||('c'+Date.now()+ok));l.sample=false;l.lang=langOf(l);
     if(validLesson(l)){skip++;return}
     custom=custom.filter(function(x){return x.id!==l.id});custom.push(l);ok++});
   store.set('gmr.custom',custom);renderMine();renderList();renderDone();
